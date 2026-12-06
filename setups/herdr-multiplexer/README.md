@@ -18,15 +18,15 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
 | File | Purpose | State |
 |---|---|---|
 | `README.md` | Setup overview and status (this file) | Started |
-| `CONFIGURATION_GUIDE.md` | Full setup guide, written step by step as the setup is built | In progress — step 1 (install Herdr + Pi) recorded |
+| `CONFIGURATION_GUIDE.md` | Full setup guide, written step by step as the setup is built | In progress — steps 0–3 recorded and verified on the target |
 | `personal-skills/` | Personal-scope skills for this setup, symlinked into `~/.pi/agent/skills/` | Not started |
 
 ## Recording checklist
 
 - [ ] Define the scope: what herdr multiplexes, which agents/models run under it, and what stays
       from the single-agent setup (if anything).
-- [ ] Record the target machine's environment (guide step 0) and verify each prerequisite.
-      (Debian 12 / NucBox M6 recorded; Node/npm versions pending.)
+- [x] Record the target machine's environment (guide step 0) and verify each prerequisite.
+      (Debian 12 / NucBox M6, Node v24.19.0 / npm 11.17.0, pi install path all verified.)
 - [x] Write installation and configuration steps in `CONFIGURATION_GUIDE.md` as they are run.
       (Ongoing — step 1 recorded; keep ticking as steps land.)
 - [ ] Record skill scopes: which skills are project-level, which are personal (global), and where

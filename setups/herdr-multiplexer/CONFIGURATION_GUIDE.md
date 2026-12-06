@@ -24,7 +24,7 @@ Reported from the target machine on 2026-12-06 (`neofetch`, `pi --version`):
 | Architecture (`uname -m`) | x86_64 |
 | Shell | bash 5.2.15 |
 | User | `root` (home `/root`, so the herdr binary lands in `/root/.local/bin`) |
-| Node.js / npm versions (`node --version`, `npm --version`) | *pending* |
+| Node.js / npm versions (`node --version`, `npm --version`) | v24.19.0 / 11.17.0 (nvm install under `/root/.nvm/versions/node/v24.19.0`) |
 | Existing pi install? | Yes — `pi --version` reports **1.8.0** (the 1.x line, not the npm 0.73.1 package) |
 
 The herdr installer supports Linux and macOS on x86_64 and aarch64. It rejects other platforms.
@@ -83,9 +83,18 @@ source ~/.bashrc
 > publishes `0.73.1` as latest (last modified 2026-05-07). The `pi.dev` curl installer ships the
 > newer 1.x line (`@earendil-works/pi-coding-agent`, `1.8.0` at check time). The target machine
 > reports `pi --version` = **1.8.0**, so an existing 1.x install already satisfied the
-> "if not already installed" condition. How that copy was installed (`which pi`) is *pending*;
-> record it if the npm 0.73.1 package ever gets installed alongside, because `PATH` order then
-> decides which `pi` runs.
+> "if not already installed" condition.
+
+Install path verified on the target (2026-12-06): `which pi` reports `/root/.pi/agent/bin/pi`.
+This is the pi.dev curl installer's managed install (`PI_MANAGED_INSTALL_ROOT=/root/.pi/agent/install`).
+The npm 0.73.1 package is not installed. If it ever gets installed alongside, `PATH` order
+decides which `pi` runs.
+
+### Herdr integration extension (observed)
+
+Herdr installs a managed pi extension at `~/.pi/agent/extensions/herdr-agent-state.ts`
+(integration `pi`, version 9 at check time). It reports pane and session state to herdr over
+the herdr socket. Herdr overwrites this file on update. Do not edit it; add custom hooks beside it.
 
 ---
 
@@ -103,6 +112,8 @@ API key**. No extension was installed for this — pi 1.8.0 supports the plan na
 2. Run `/login`.
 3. Select the Qwen coding plan provider. Pi 1.8.0 ships it natively as `qwen-token-plan`
    (international) and `qwen-token-plan-cn` (China endpoint). Exact menu label: *pending*.
+   On the target, the stored provider ID is **`qwen-token-plan-individual`** (individual plan
+   variant). `auth.json` and `PI_PROVIDER` both show this ID.
 4. Paste the individual coding plan API key.
 
 Native provider facts (read from the pi 1.8.0 source, 2026-12-06):
@@ -125,10 +136,10 @@ Native provider facts (read from the pi 1.8.0 source, 2026-12-06):
 
 Run on the target machine and record the outputs here:
 
-| Check | How | Output |
+| Check | How | Output (verified on the target, 2026-12-06) |
 |---|---|---|
-| Model available | `/model` — pick a model from the plan | *pending — which model was selected* |
-| End-to-end reply | Send a short test prompt | *pending* |
+| Model available | `/model` — pick a model from the plan | Default: `qwen3.8-max`. Enabled: `qwen4-max`, `qwen3.8-flash`, `deepseek-v4.1-flash-1017` (all under `qwen-token-plan-individual`) |
+| End-to-end reply | Send a short test prompt | Verified. The agent replies under herdr; the recording session runs `qwen4-max` with reasoning level `high` |
 
 ---
 
@@ -159,17 +170,37 @@ gh auth login                # GitHub.com -> SSH -> skip key upload (already add
 Target caveats (root, headless):
 
 - No `sudo` needed.
-- `gh auth login` cannot open a browser: use the device-code flow or a token. Method used: *pending*.
-- `ssh-agent` dies with the login session unless persisted (profile snippet or systemd user
-  service). What was done: *pending*.
+- `gh auth login` cannot open a browser. Method used: **token** (scopes: `repo`, `read:org`,
+  `admin:public_key`). Git operations use the SSH protocol.
+- The SSH key is passphrase-protected. A session `ssh-agent` holds the unlocked key
+  (`ssh-add` was run once). No persistence snippet exists in the shell profiles. After a
+  reboot, run `eval "$(ssh-agent -s)"` and `ssh-add ~/.ssh/id_ed25519` again.
 - Never record the private key or passphrase in this repo.
 
-Verify (outputs *pending*): `git --version`, `gh --version`, `ssh -T git@github.com`,
-`gh auth status`.
+**Config notes (2026-12-06).** The global config keeps the owner's public email as `user.email`;
+this is a deliberate choice, not a gap. `init.defaultBranch` is not set globally; the repo's
+`main` branch already exists. Do not paste the email address itself into this repo's files.
+
+### Verify
+
+Reported from the target machine on 2026-12-06:
+
+| Check | Output |
+|---|---|
+| `git --version` | `git version 2.39.5` |
+| `gh --version` | `gh version 2.23.0` (Debian bookworm package) |
+| `ssh -T git@github.com` | `Hi winocheng! You've successfully authenticated...` |
+| `gh auth status` | Logged in to github.com as `winocheng`; git operations use SSH |
 
 ---
 
-*Last updated: 2026-12-06 — step 3 condensed to a compact supporting-setup record (commands,
+*Last updated: 2026-12-06 — verified all pending outputs on the target and filled them in:
+Node/npm versions, pi install path (managed curl install), provider ID
+`qwen-token-plan-individual`, model selection, gh token method, ssh-agent state, and the step 3
+verify list. Recorded the herdr integration extension. Noted the git config choices; no
+personal address is recorded in this repo.*
+
+*Earlier (2026-12-06) — step 3 condensed to a compact supporting-setup record (commands,
 target caveats, verify list). Convention: peripheral steps stay short; the guide's main line is
 herdr + pi multiplexing.*
 
