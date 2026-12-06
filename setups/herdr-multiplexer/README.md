@@ -8,6 +8,10 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
 > **Status: recording from scratch.** Outputs marked *pending* in the guide were not yet reported
 > from the target machine. Write each step into the guide as it is run there. Do not copy claims
 > from the archived guide; the multiplexer setup may change model access, tooling, and skill layout.
+>
+> **Recording convention:** the guide's main line is herdr + pi multiplexing. Keep supporting steps
+> (git, auth, generic tooling) compact: commands, target-specific caveats, and a verify list — not
+> full tutorials.
 
 ## Planned contents
 
