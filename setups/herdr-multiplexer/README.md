@@ -1,27 +1,29 @@
 # Herdr Agent Multiplexer Setup (In Progress)
 
-This folder records the next setup: an **agent multiplexer with herdr**, on the same machine
-(**WSL2 (Ubuntu 24.04) on a Windows host**). It replaces the single-agent Pi setup, which stays
-archived at [`../pi-single-agent/`](../pi-single-agent/README.md) as the reference and example.
+This folder records the next setup: an **agent multiplexer with herdr** plus the Pi coding agent.
+The setup runs on a **different machine** from the one hosting this repository; steps are recorded
+as executed there. It replaces the single-agent Pi setup, which stays archived at
+[`../pi-single-agent/`](../pi-single-agent/README.md) as the reference and example.
 
-> **Status: recording from scratch.** Nothing here is verified yet. Write each step into the guide
-> only after you run it on this machine. Do not copy claims from the archived guide; the multiplexer
-> setup may change model access, tooling, and skill layout.
+> **Status: recording from scratch.** Outputs marked *pending* in the guide were not yet reported
+> from the target machine. Write each step into the guide as it is run there. Do not copy claims
+> from the archived guide; the multiplexer setup may change model access, tooling, and skill layout.
 
 ## Planned contents
 
 | File | Purpose | State |
 |---|---|---|
 | `README.md` | Setup overview and status (this file) | Started |
-| `CONFIGURATION_GUIDE.md` | Full setup guide, written step by step as the setup is built | Not started |
+| `CONFIGURATION_GUIDE.md` | Full setup guide, written step by step as the setup is built | In progress — step 1 (install Herdr + Pi) recorded |
 | `personal-skills/` | Personal-scope skills for this setup, symlinked into `~/.pi/agent/skills/` | Not started |
 
 ## Recording checklist
 
 - [ ] Define the scope: what herdr multiplexes, which agents/models run under it, and what stays
       from the single-agent setup (if anything).
-- [ ] Record the environment prerequisites and verify each one.
-- [ ] Write installation and configuration steps in `CONFIGURATION_GUIDE.md` as they are run.
+- [ ] Record the target machine's environment (guide step 0) and verify each prerequisite.
+- [x] Write installation and configuration steps in `CONFIGURATION_GUIDE.md` as they are run.
+      (Ongoing — step 1 recorded; keep ticking as steps land.)
 - [ ] Record skill scopes: which skills are project-level, which are personal (global), and where
       each is tracked. Follow the [root README scope policy](../../README.md#skill-scopes).
 - [ ] Record update/uninstall and troubleshooting notes from observed behaviour.
