@@ -132,7 +132,111 @@ Run on the target machine and record the outputs here:
 
 ---
 
-*Last updated: 2026-12-06 — step 2 recorded: native Qwen coding plan login (`qwen-token-plan`),
+## 3. Set up Git and GitHub CLI with SSH auth
+
+Done on the target machine on 2026-12-06: git identity, an ed25519 SSH key for GitHub, and the
+GitHub CLI (`gh`), following the standard SSH + gh flow. Two target-specific adaptations apply:
+
+- The session runs as `root`, so no `sudo` is needed.
+- The box is headless (SSH session, no browser). `gh auth login` cannot open a browser locally;
+  use the device-code flow or paste a token. Which one was used: *pending*.
+
+> **Difference from the archived setup.** The [pi-single-agent](../pi-single-agent/CONFIGURATION_GUIDE.md#git-push-auth-under-wsl)
+> record borrowed Windows Git Credential Manager under WSL. A native Linux box needs none of that:
+> SSH keys handle git operations directly.
+
+### 3.1 Configure the git identity
+
+```bash
+git config --global user.name "Your Name"
+git config --global user.email "your_email@example.com"
+git config --global init.defaultBranch main
+```
+
+Use the GitHub `noreply` email (GitHub > Settings > Emails) to keep the personal address out of
+commit history. Values actually set: *pending* (`git config --global --list`).
+
+### 3.2 Generate an ed25519 SSH key and register it
+
+```bash
+ssh-keygen -t ed25519 -C "your_email@example.com"
+```
+
+Accept the default path (`/root/.ssh/id_ed25519` on the target). A passphrase encrypts the private
+key on disk; whether one was set: *pending*. Never record the passphrase or the private key here.
+
+Add the key to the SSH agent:
+
+```bash
+eval "$(ssh-agent -s)"
+ssh-add ~/.ssh/id_ed25519
+```
+
+> **Headless note.** Desktop environments auto-manage `ssh-agent`. A headless server does not:
+> the agent dies with the login session unless a shell-profile snippet or a systemd user service
+> restarts it. What was done on the target for persistence: *pending*.
+
+Copy the public key:
+
+```bash
+cat ~/.ssh/id_ed25519.pub
+```
+
+Add it on GitHub.com > **Settings** > **SSH and GPG keys** > **New SSH key**. Give it a descriptive
+title (for example, the hostname `minecraft-wino`). Paste the full line starting with `ssh-ed25519`.
+
+Verify the connection:
+
+```bash
+ssh -T git@github.com
+```
+
+Type `yes` to trust GitHub's host fingerprint. Expected output:
+`Hi <username>! You've successfully authenticated...`. Actual output: *pending*.
+
+### 3.3 Install and authenticate the GitHub CLI
+
+Debian 12 ships `gh` in its own repositories (bookworm package: **2.23.0**, checked on
+packages.debian.org on 2026-12-06). GitHub's own apt repo serves newer releases if needed.
+
+```bash
+apt update && apt install gh -y
+```
+
+Then run the login wizard:
+
+```bash
+gh auth login
+```
+
+Choices in the wizard:
+
+1. Account: **GitHub.com**
+2. Preferred protocol for git operations: **SSH**
+3. Upload the public key: select `~/.ssh/id_ed25519.pub`, or skip if step 3.2 already added it
+4. Authenticate: **Login with a web browser** on a desktop. On this headless box, use the
+   device-code flow (enter the one-time code at github.com/login/device on any other device) or
+   paste a token. Method used: *pending*.
+
+### Verify
+
+Run on the target machine and record the outputs here:
+
+| Check | Command | Output |
+|---|---|---|
+| Git version | `git --version` | *pending* |
+| gh version | `gh --version` | *pending* |
+| SSH auth to GitHub | `ssh -T git@github.com` | *pending* |
+| gh auth state | `gh auth status` | *pending* |
+
+---
+
+*Last updated: 2026-12-06 — step 3 recorded: git identity, ed25519 SSH key, gh install and login,
+as reported for the headless root target. Debian bookworm gh package (2.23.0) checked on
+packages.debian.org. Identity values, passphrase choice, agent persistence, gh login method, and
+verify outputs pending.*
+
+*Earlier (2026-12-06) — step 2 recorded: native Qwen coding plan login (`qwen-token-plan`),
 no extension. Provider facts read from the pi 1.8.0 source. Selected model and test reply pending.*
 
 *Earlier (2026-12-06) — step 0 filled from `neofetch` on the target machine (Debian 12
