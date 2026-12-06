@@ -33,6 +33,8 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
       (Ongoing — step 1 recorded; keep ticking as steps land.)
 - [ ] Record skill scopes: which skills are project-level, which are personal (global), and where
       each is tracked. Follow the [root README scope policy](../../README.md#skill-scopes).
+      Carry the tool-triggering fixes into role prompts — see
+      [`../pi-single-agent/RESEARCH-tool-triggering.md`](../pi-single-agent/RESEARCH-tool-triggering.md) §8.
 - [ ] Record update/uninstall and troubleshooting notes from observed behaviour.
 - [ ] When this setup replaces the old one in daily use, confirm the archived record is marked
       **Archived** in the root README table.
