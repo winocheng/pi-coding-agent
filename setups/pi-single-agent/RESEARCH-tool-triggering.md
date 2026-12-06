@@ -4,7 +4,10 @@
 agent-browser/frontend loop fire far too rarely without explicit hints ("research", "check the
 page"). Library/setup questions get answered from local files; frontend work gets declared done
 without a browser. Gemini's web app and GitHub Copilot feel much better at this. What is lacking?
-**Status:** diagnosis verified against the live machine; fixes proposed, not yet applied.
+**Status:** diagnosis verified against the live machine. **Fix 1 applied 2026-12-06**: the
+constitution lives at [`AGENTS.md`](./AGENTS.md) (symlinked to `~/.pi/agent/AGENTS.md`), with an
+added human-facing-writing rule; `asd-ste100` moved to personal scope so every project can load
+it. Verified with a fresh `pi -p` session from `/tmp`. Remaining fixes are proposals.
 
 ---
 
@@ -215,7 +218,8 @@ is missing standing intent, not catalog size. Fix 1 addresses it directly.
 
 ## 9. Suggested next steps
 
-1. Apply Fix 1 (global AGENTS.md draft above) — review/edit, then save to `~/.pi/agent/AGENTS.md`.
+1. ~~Apply Fix 1 (global AGENTS.md draft above)~~ — **done 2026-12-06**; the applied file is
+   [`AGENTS.md`](./AGENTS.md) (adds the asd-ste100 writing rule to the draft above).
 2. Run the §5 Fix-3 test set before/after; record the hit rate in this repo.
 3. Add per-project AGENTS.md where conventions matter (this repo first).
 4. Re-test in a long session (post-compaction) to confirm the rules survive.

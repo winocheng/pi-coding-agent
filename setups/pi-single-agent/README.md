@@ -22,13 +22,18 @@ Read [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) for the full setup. Re
 
 ## Skill locations after the repo refactor
 
-The repo now holds multiple setup records under `setups/`. Two skills from this setup moved from
+The repo now holds multiple setup records under `setups/`. Three skills from this setup moved from
 project scope to personal (global) scope. They are tracked in [`personal-skills/`](./personal-skills/README.md)
 and symlinked into `~/.pi/agent/skills/`:
 
 - `pi-extension-authoring`
 - `single-file-html-guide`
+- `asd-ste100` (moved 2026-12-06 so the global constitution can reference it everywhere)
 
-The repo root `.pi/skills/` keeps only the skills that maintain the setup repo itself (`asd-ste100`,
-`pi-skill-authoring`, and the generated OpenSpec skills). See the [root README](../../README.md#skill-scopes)
+The repo root `.pi/skills/` keeps only the skills that maintain the setup repo itself
+(`pi-skill-authoring` and the generated OpenSpec skills). See the [root README](../../README.md#skill-scopes)
 for the scope policy.
+
+This folder also holds [`AGENTS.md`](./AGENTS.md), the global constitution symlinked to
+`~/.pi/agent/AGENTS.md`: standing rules for web research, browser verification, and human-facing
+writing. It applies the findings of [`RESEARCH-tool-triggering.md`](./RESEARCH-tool-triggering.md).

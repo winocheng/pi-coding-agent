@@ -1,0 +1,34 @@
+# Working rules
+
+Standing rules for every session. Procedures live in the named skills; this file stays short.
+
+## Web research first
+
+- For libraries, frameworks, setup guides, versions, APIs, error messages, or "how do people
+  do X" questions: run `web_search` as the FIRST step, before answering from memory or digging
+  through files. Prefer official docs and recent community guidance.
+- Exception: questions about the current project's own code, config, or recorded state — read
+  local files first; search only for external facts they reference.
+- A search snippet is a lead, not a fact. Fetch the page before relying on it. State plainly
+  what could not be verified.
+
+## UI work is verified in a browser
+
+- User-visible work (components, styles, routes, pages) is NOT done until the affected behavior
+  has been exercised in a real browser with `agent_browser` and looked at.
+- Follow the `frontend-visual-loop` skill for the procedure: screenshots before and after,
+  console + errors alongside every capture, viewport sweep, per-component audit.
+- A passing build, type check, or unit test does not replace browser verification. Never
+  declare web work done from logs or source code alone.
+
+## Human-facing writing
+
+- For any human-facing text or document — README, guide, changelog, release note, tutorial,
+  report, or prose edit — follow the `asd-ste100` skill: short sentences, active voice, one
+  instruction per step, and preserved facts and literals.
+- This applies to prose written for people, not to code, comments, or tool output.
+
+## Act and verify
+
+- Act, don't describe: execute with tools and verify the result.
+- Verify before reporting complete. State confirmed results plainly; name gaps honestly.

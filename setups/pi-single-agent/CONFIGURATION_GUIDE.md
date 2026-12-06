@@ -719,10 +719,6 @@ warns on every start. The [root README](../../README.md#skill-scopes) holds the 
 The repo root `.pi/skills/` keeps only the skills that maintain this setup repo. (OpenSpec writes six
 generated skills into the same directory — see [step 12](#12-set-up-openspec-for-spec-driven-planning).)
 
-- **asd-ste100** — writing and rewriting human-facing docs in clear, simple English: a README,
-  changelog, setup guide, tutorial, release note, or user guide. It keeps numbers, commands, paths,
-  and links unchanged. The rules are ASD-STE100-inspired; the skill claims no certified compliance
-  and ships no approved-word dictionary
 - **pi-skill-authoring** — authoring and reviewing Agent Skills (SKILL.md files)
 
 ### Personal skills (global)
@@ -732,6 +728,10 @@ folder and symlinked into `~/.pi/agent/skills/`:
 
 - **frontend-visual-loop** — browser screenshots the model can see during frontend work
   ([step 13](#13-frontend-visual-loop-browser-screenshots-the-model-can-see))
+- **asd-ste100** — writing and rewriting human-facing docs in clear, simple English: a README,
+  changelog, setup guide, tutorial, release note, or user guide. It keeps numbers, commands, paths,
+  and links unchanged. The rules are ASD-STE100-inspired; the skill claims no certified compliance
+  and ships no approved-word dictionary
 - **pi-extension-authoring** — designing, writing, and debugging Pi extensions
 - **single-file-html-guide** — building one self-contained offline HTML guide: documentation, process
   explainers, scenario explorers, runbooks, read-only dashboards. It settles facts from source files
@@ -739,9 +739,10 @@ folder and symlinked into `~/.pi/agent/skills/`:
   `personal-skills/single-file-html-guide/assets/guide-template.html`
 
 `pi-extension-authoring` and `single-file-html-guide` started as project skills in this setup. The
-multi-setup refactor moved them to personal scope, so they follow you into every repo. To scope a
-personal skill to one project instead, copy it into that project's `.pi/skills/` and remove the
-global symlink — not both.
+multi-setup refactor moved them to personal scope, so they follow you into every repo.
+`asd-ste100` followed on 2026-12-06, when the global `AGENTS.md` constitution began referencing it.
+To scope a personal skill to one project instead, copy it into that project's `.pi/skills/` and
+remove the global symlink — not both.
 
 Pi loads a skill when the task matches its description. Force one with `/skill:asd-ste100`. Run
 `/reload` after you edit a skill during an active session.
@@ -769,7 +770,15 @@ Pi loads a skill when the task matches its description. Force one with `/skill:a
 
 ---
 
-*Last updated: 2026-12-06 — video-fetch troubleshooting (recording machine). pi-web-access 0.48.0's
+*Last updated: 2026-12-06 — tool-triggering fix applied (see `RESEARCH-tool-triggering.md`): a global
+constitution now lives at `AGENTS.md` in this folder, symlinked to `~/.pi/agent/AGENTS.md` (web
+research first, browser verification for UI work, asd-ste100 for human-facing writing, act and
+verify). `asd-ste100` moved from `.pi/skills/` to `personal-skills/` and is symlinked into
+`~/.pi/agent/skills/`, so the constitution can reference it in every project; the root `.pi/skills/`
+now keeps only `pi-skill-authoring` and the generated OpenSpec skills. Verified: a fresh `pi -p`
+session from `/tmp` lists all four rule sections. No setup step, command, or version changed.*
+
+*Earlier (2026-12-06) — video-fetch troubleshooting (recording machine). pi-web-access 0.48.0's
 YouTube path needs an AI Studio Developer key (`GEMINI_API_KEY`) or gemini.google.com cookies from a
 Linux-side Chrome profile; this machine has neither (HK region, Gemini access is Vertex-only; WSL
 cannot read Windows Chrome cookies — platform-gated paths plus DPAPI encryption). Vertex ADC is
