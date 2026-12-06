@@ -22,6 +22,7 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
 - [ ] Define the scope: what herdr multiplexes, which agents/models run under it, and what stays
       from the single-agent setup (if anything).
 - [ ] Record the target machine's environment (guide step 0) and verify each prerequisite.
+      (Debian 12 / NucBox M6 recorded; Node/npm versions pending.)
 - [x] Write installation and configuration steps in `CONFIGURATION_GUIDE.md` as they are run.
       (Ongoing — step 1 recorded; keep ticking as steps land.)
 - [ ] Record skill scopes: which skills are project-level, which are personal (global), and where
