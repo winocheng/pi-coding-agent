@@ -769,7 +769,17 @@ Pi loads a skill when the task matches its description. Force one with `/skill:a
 
 ---
 
-*Last updated: 2026-12-06 — the repo was refactored to hold multiple setup records under `setups/`.
+*Last updated: 2026-12-06 — video-fetch troubleshooting (recording machine). pi-web-access 0.48.0's
+YouTube path needs an AI Studio Developer key (`GEMINI_API_KEY`) or gemini.google.com cookies from a
+Linux-side Chrome profile; this machine has neither (HK region, Gemini access is Vertex-only; WSL
+cannot read Windows Chrome cookies — platform-gated paths plus DPAPI encryption). Vertex ADC is
+blocked by the package's video availability gate (`isGeminiApiAvailableWithVideo`) even though
+Vertex supports YouTube URLs — an upstream limitation, not a setup error. Workaround installed:
+`uv tool install yt-dlp` (2026.12.6); `yt-dlp --skip-download --write-auto-subs --sub-langs "en.*"
+--sub-format vtt -o "yt-%(id)s" <url>` fetches captions without ffmpeg. ffmpeg (for frame grabs and
+subtitle conversion) still needs `sudo apt install ffmpeg`. No setup step changed.*
+
+*Earlier (2026-12-06) — the repo was refactored to hold multiple setup records under `setups/`.
 This guide and `GREENFIELD_GUIDE.md` moved to `setups/pi-single-agent/`, and this setup is marked
 archived (the herdr multiplexer record starts at `setups/herdr-multiplexer/`).
 `personal-skills/` moved with the guide. `pi-extension-authoring` and `single-file-html-guide` moved

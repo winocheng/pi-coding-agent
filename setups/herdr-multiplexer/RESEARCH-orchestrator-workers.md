@@ -235,13 +235,42 @@ Recurring principles across all four:
 
 Added from the video ["Pi Coding Agent + Herdr: Long-Running AI Agent Loops"](https://youtu.be/u2sbzYgREtQ)
 (Joel Hooks, 2026-09-21) and the two repos it links. Video evidence: title, description, and
-chapters were read from the watch page; the transcript was not extracted. Repo facts below come
-from the READMEs and skill files of the cloned repos.
+chapters read from the watch page; the **full auto-caption transcript** was pulled with yt-dlp
+(see the video-fetch note below) and is saved at
+[`sources/joelhooks-video-transcript.txt`](./sources/joelhooks-video-transcript.txt). Repo facts
+come from the READMEs and skill files of the cloned repos. Auto-captions garble some product and
+model names; those are marked uncertain rather than recorded as fact.
 
 The video's pitch, in the author's words: pi-bellwether manages herdr panes **inside pi** "versus
 raw dogging the CLI"; pi-until waits for a condition then runs a prompt — "super useful for
 loops/crons/long-running agent sessions that monitor the situation". Chapters cover herdr config,
 workflow management, orchestration, loop control, token optimization, and deployment/maintenance.
+
+### What the transcript adds beyond the READMEs
+
+- **Production, not a demo.** The loop runs his "Drover" email automation for a real business:
+  hundreds of new users daily, one pi session alive **five to six days** through many compactions,
+  woken every couple of hours by a pi-until recurrence with its own prompt.
+- **pi-until in the wild:** waiting for a PR's GitHub checks to settle (a script under the hood),
+  waiting on a business milestone (a coupon smoke test "run 140 times"), crons, and future
+  notifications; errors alert the owner through a bot integration.
+- **Model austerity is the reason for tiers:** a frontier model orchestrates while a cheaper model
+  executes, because "I'm burning my tokens at an alarming rate". Same shape as herdr-orchestra's
+  model tiers (§6). Exact model names are garbled in the captions — not recorded.
+- **pi-intercom** carries orchestrator↔worker chat in the video. Muster's README says rat-king
+  replaces it ("pi-intercom is not needed") — the stack evolved after this video.
+- He also uses **pi-subagents** occasionally but prefers visible panes he can jump into and steer.
+- **pi as the harness for other vendors:** he runs Claude through a bridge extension that calls
+  the Claude CLI underneath, keeping pi's tools/extensions (and staying inside Claude's ToS).
+- **Remote/mobile:** mosh from laptop/phone into the same herdr session; he rates pi's TUI best on
+  mobile. herdr layout habit: one workspace per project folder, named tabs, bellwether's widget
+  showing each watch and its pane.
+
+> **Video-fetch note (this machine).** pi-web-access 0.48.0 could not fetch the video: its YouTube
+> path needs an AI Studio Developer key or gemini.google.com cookies, and this machine has neither
+> (HK region; Gemini access is Vertex-only). Vertex ADC is blocked by the package's video
+> availability gate even though Vertex itself supports YouTube URLs. Workaround used: yt-dlp
+> auto-captions. Details in the archived guide's changelog (2026-12-06).
 
 ### The stack, layered
 
