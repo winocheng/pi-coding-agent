@@ -89,7 +89,53 @@ source ~/.bashrc
 
 ---
 
-*Last updated: 2026-12-06 — step 0 filled from `neofetch` on the target machine (Debian 12
+## 2. Log in to Pi with the Qwen Coding Plan API key
+
+Done on the target machine on 2026-12-06: logged in to pi with the **Qwen individual coding plan
+API key**. No extension was installed for this — pi 1.8.0 supports the plan natively.
+
+1. Start pi on the target machine:
+
+   ```bash
+   pi
+   ```
+
+2. Run `/login`.
+3. Select the Qwen coding plan provider. Pi 1.8.0 ships it natively as `qwen-token-plan`
+   (international) and `qwen-token-plan-cn` (China endpoint). Exact menu label: *pending*.
+4. Paste the individual coding plan API key.
+
+Native provider facts (read from the pi 1.8.0 source, 2026-12-06):
+
+| Item | Value |
+|---|---|
+| Provider IDs | `qwen-token-plan`, `qwen-token-plan-cn` |
+| API | `openai-completions` |
+| Base URL (international) | `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1` |
+| Example models | coder/flash/plus rows, up to 1M context; some rows accept image input |
+
+> **Difference from the archived setup.** The [pi-single-agent](../pi-single-agent/CONFIGURATION_GUIDE.md)
+> record needed the `pi-alibaba-models` fork for Coding Plan login. Pi 1.8.0 does not: the plan
+> provider is built in. Do not install the fork here unless a later step needs its extra tools.
+
+> **Keep the key out of this repo.** Pi stores credentials in `auth.json` under the agent dir
+> (`/root/.pi/agent/auth.json` on the target). Never paste the key into guides, configs, or commits.
+
+### Verify
+
+Run on the target machine and record the outputs here:
+
+| Check | How | Output |
+|---|---|---|
+| Model available | `/model` — pick a model from the plan | *pending — which model was selected* |
+| End-to-end reply | Send a short test prompt | *pending* |
+
+---
+
+*Last updated: 2026-12-06 — step 2 recorded: native Qwen coding plan login (`qwen-token-plan`),
+no extension. Provider facts read from the pi 1.8.0 source. Selected model and test reply pending.*
+
+*Earlier (2026-12-06) — step 0 filled from `neofetch` on the target machine (Debian 12
 bookworm, x86_64, NucBox M6, root). Step 1 verify outputs recorded: herdr 0.9.5, pi 1.8.0.
 Node/npm versions and the pi install path (`which pi`) are pending.*
 
