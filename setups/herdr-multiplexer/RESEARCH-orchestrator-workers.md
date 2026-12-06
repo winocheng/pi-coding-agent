@@ -20,6 +20,9 @@ herdr facts come from herdr.dev docs (herdr 0.9.5 era). Community projects are l
   Use separate `--agent-dir` per role only if you want hard isolation.
 - **herdr is agent-native:** the orchestrator drives workers through the `herdr` CLI from its
   `bash` tool. No special orchestration extension is required.
+- **Addendum (§9):** Joel Hooks' daily-driver stack (`pi-bellwether`, `pi-until`, `pi-muster`,
+  rat-king) replaces raw CLI driving with structured tools, non-blocking watches, and signed
+  agent mail. `pi-until` alone is a cheap, independent win for the report-file pattern.
 
 ---
 
@@ -184,6 +187,7 @@ installing, and none of them is tested in this record yet.
 | [herdr-orchestra](https://www.npmjs.com/package/herdr-orchestra) (npm, beta) | AI lead writes a plan with **model tiers per milestone**; coder pool in worktrees; reviewer; `orch autopilot` plain-script event manager | lead **pauses** while the script watches (no AI burning tokens on polling); checks→review→one commit per feature branch; escalation to a stronger model after failed rounds |
 | [hungv47/herdr-agent-orchestration](https://github.com/hungv47/herdr-agent-orchestration) | captain + workers | one complete deliverable per worker; one brief, one verification, one exact correction |
 | [djalmajr/herdr-agents skill](https://raw.githubusercontent.com/NeverSight/skills_feed/refs/heads/main/data/skills-md/djalmajr/skills/herdr-agents/SKILL.md) | role agents (scouter, planner, designer, implementer, tasker, reviewer, security-reviewer, inspector) as markdown role files | **report file = completion signal** (never poll state alone); brief lint (Goal / Owned files / Forbidden / Report / no-commit); reviewer from another model family; orchestrator owns git; "if writing the brief takes longer than the change, do it yourself" |
+| [joelhooks' stack](https://github.com/joelhooks/pi-bellwether) (bellwether + until + muster + rat-king) | daily-driver pi extensions: structured herdr tools, session-owned watches, project desk/lanes/packets, signed agent mail | see §9 addendum — structured tools instead of raw CLI, watch-and-wake instead of polling, per-role launch profiles in an agent catalog |
 
 Recurring principles across all four:
 
@@ -209,6 +213,9 @@ Recurring principles across all four:
 - [ ] Worktrees isolate files, not ports/databases/dev servers — assign shared resources explicitly.
 - [ ] Qwen-plan-only setup: "reviewer from another model family" degrades to "another model /
       stronger thinking level". Note the limitation honestly in the record.
+- [ ] Report-file watches must **fail closed**: a stale report from a previous run satisfies
+      `test -s report.md` before the new worker writes anything. Clear old outputs first, or gate
+      on a marker unique to this run (pi-until's README documents this failure mode in detail).
 
 ## 8. Suggested next steps
 
@@ -219,7 +226,78 @@ Recurring principles across all four:
 4. Launch one orchestrator + one worker manually via `herdr agent start --kind pi`; verify
    `agent prompt` / `agent wait` / `agent read` round-trip.
 5. Add a worktree worker and a read-only reviewer (Pattern C flags).
-6. Only then consider a `herd`-style helper script or a pi subagent package for recon.
+6. Only then consider a `herd`-style helper script or a pi subagent package for recon. For
+   watch-and-wake without polling, evaluate `pi-until` first (§9) — it is independent and small.
+
+---
+
+## 9. Addendum (2026-12-06): Joel Hooks' pi-bellwether + pi-until stack
+
+Added from the video ["Pi Coding Agent + Herdr: Long-Running AI Agent Loops"](https://youtu.be/u2sbzYgREtQ)
+(Joel Hooks, 2026-09-21) and the two repos it links. Video evidence: title, description, and
+chapters were read from the watch page; the transcript was not extracted. Repo facts below come
+from the READMEs and skill files of the cloned repos.
+
+The video's pitch, in the author's words: pi-bellwether manages herdr panes **inside pi** "versus
+raw dogging the CLI"; pi-until waits for a condition then runs a prompt — "super useful for
+loops/crons/long-running agent sessions that monitor the situation". Chapters cover herdr config,
+workflow management, orchestration, loop control, token optimization, and deployment/maintenance.
+
+### The stack, layered
+
+```text
+herdr (terminals)  →  Bellwether (runtime control)  →  Muster (projects, lanes, packets, desk)
+                          ↑ wakes                        ↑ mail
+                     pi-until (delivery arbiter)  ←  rat-king (signed agent mail, names/DIDs)
+```
+
+| Package | What it is | Install |
+|---|---|---|
+| [pi-bellwether](https://github.com/joelhooks/pi-bellwether) | Four structured pi tools for herdr: `herdr_layout`, `herdr_pane`, `herdr_agent`, `herdr_watch`. Direct socket requests (Effect + XState), typed errors, bounded receipts, no shell-outs. Watches race event waits against 5-second liveness probes, survive `/reload` with absolute deadlines, and wake by policy (`agent` / `notify` / `silent`). Ships a human-invoked skill (`disable-model-invocation: true`) | `pi install git:github.com/joelhooks/pi-bellwether` |
+| [pi-until](https://github.com/joelhooks/pi-until) | Session-owned, non-blocking **shell-condition watches** (`start`: exit 0 = true, poll with jitter) and **recurring follow-ups** (`repeat`: immutable task packet on a cadence). One session-wide arbiter delivers at most one follow-up at a time; survives `/reload` and graceful quit; other extensions can share the queue via `pi-until:follow-up` | `pi install git:github.com/joelhooks/pi-until@main` |
+| [pi-muster](https://github.com/joelhooks/pi-muster) | Project manager on top: project = herdr space, lane = tab, **agent = catalog row with a full launch profile**, packet = hash-named harvested result, desk = operator queue. One writer per lane, a land gate that proves the exact candidate. Requires bellwether + rat-king + pi-until | `pi install git:github.com/joelhooks/pi-muster` |
+| [rat-king / pi-ratking](https://github.com/joelhooks/rat-king) | Signed (optionally encrypted) mail between **named** agents; names map to DIDs; turn records prove a pi's `working`/`done` state; owns urgency, batching, withdrawal, delivery through pi-until. Pre-alpha | part of the muster stack |
+
+### What this changes in this report's recommendations
+
+1. **Structured tools vs raw CLI (§1, §4).** Bellwether is a worked alternative to driving herdr
+   through `bash`: typed actions, bounded evidence (12 lines / 2 KiB, ANSI-stripped, marked
+   UNTRUSTED), explicit failure codes, guarded pane close. It makes the orchestrator's tool
+   surface larger but its behaviour more predictable. The §3 scoping patterns still apply —
+   bellwether/muster tools belong on the **orchestrator (desk)**, not on every worker.
+2. **Watch-and-wake vs polling (§6 principle 3).** pi-until turns the report-file completion
+   signal into a primitive: `until({action:"start", condition:"test -s .reports/worker-1.md"})`
+   wakes the orchestrator when the report lands — zero model turns spent waiting. This is the
+   cheapest piece of the stack to adopt and it works **without** bellwether, muster, or rat-king.
+3. **Per-role launch profiles (§3).** Muster's agent catalog row stores a full launch profile per
+   role — the same idea as Pattern A/C, but persisted and managed. Evidence that role-separated
+   pi launches are the right shape.
+4. **Pi-to-pi prompts by mail, not keystrokes.** In the full stack, `herdr_agent prompt` to a pi
+   emits a routed message its Muster owner claims; pi turn state comes from rat-king turn records,
+   and `agent_state` watches **refuse pi panes**. Consequence: **bellwether alone cannot prompt pi
+   workers** (`PromptUnrouted` without a Muster owner). Without muster, keep using the herdr CLI
+   for pi prompts, or use bellwether only for layout/reads/watches on non-pi agents.
+
+### Caveats before adopting
+
+- The ecosystem is young and opinionated: rat-king is **pre-alpha**; bellwether pins Effect
+  4.0.0-beta and XState 5; muster defaults two paths to the author's own rig
+  (`MUSTER_WORKER_WORKTREE`, `MUSTER_DESK_EXTENSION`).
+- Muster **requires** rat-king + pi-until + bellwether together; there is no fallback transport.
+- pi-until conditions are arbitrary shell with pi's full permissions — even if the `bash` tool is
+  disabled. Conditions must be side-effect-free and fail closed (see §7 checklist).
+- All of it is third-party extension code running with your permissions; review before install,
+  and nothing here is tested in this record yet.
+
+### Adoption ladder for this setup
+
+1. **Now-cheap:** `pi-until` on the orchestrator for report-file watches and recurring check-ins.
+   Independent, small, matches the community completion-signal discipline.
+2. **Optional:** `pi-bellwether` for structured layout/read/watch control; keep herdr CLI for
+   prompting pi workers until/unless muster is adopted.
+3. **Full stack:** muster + rat-king only if you want the desk/lane/packet workflow with signed
+   mail and turn-record truth. That is a bigger commitment than §3 Pattern B + herdr CLI, which
+   remains the recommended starting point.
 
 ---
 
@@ -236,6 +314,12 @@ Recurring principles across all four:
   [herdr-orchestra](https://www.npmjs.com/package/herdr-orchestra) ·
   [herdr-agent-orchestration](https://github.com/hungv47/herdr-agent-orchestration) ·
   [herdr-agents skill](https://raw.githubusercontent.com/NeverSight/skills_feed/refs/heads/main/data/skills-md/djalmajr/skills/herdr-agents/SKILL.md)
+- Addendum sources: [video: Pi Coding Agent + Herdr: Long-Running AI Agent Loops](https://youtu.be/u2sbzYgREtQ)
+  (Joel Hooks, 2026-09-21; title/description/chapters read from the watch page) ·
+  [pi-bellwether](https://github.com/joelhooks/pi-bellwether) ·
+  [pi-until](https://github.com/joelhooks/pi-until) ·
+  [pi-muster](https://github.com/joelhooks/pi-muster) ·
+  [rat-king](https://github.com/joelhooks/rat-king) (READMEs + skill files of cloned repos)
 - pi packages: [@ferris1225/pi-subagents](https://pi.dev/packages/@ferris1225/pi-subagents) ·
   [@naivezip/pi-swarm](https://pi.dev/packages/@naivezip/pi-swarm) ·
   [@gjczone/pi-swarm](https://pi.dev/packages/@gjczone/pi-swarm) ·
