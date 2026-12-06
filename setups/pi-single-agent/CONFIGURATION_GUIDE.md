@@ -563,6 +563,9 @@ repo stays the single source of truth:
 ln -s "$PWD/personal-skills/frontend-visual-loop" ~/.pi/agent/skills/frontend-visual-loop
 ```
 
+Run the command from the directory that holds this guide (`setups/pi-single-agent/`), so `$PWD`
+resolves the tracked copy.
+
 Pi's loader follows symlinked skill directories, so no copy or sync step is needed. The bundled script
 keeps its executable bit.
 
@@ -706,31 +709,42 @@ came from GCM, not from a prompt you did not notice. Drop the variable once it w
 
 ## Project-Local And Personal Skills
 
-This repository also ships four hand-written skills under `.pi/skills/`. Pi loads them automatically
-when you work in this project, so there is no install step. (OpenSpec writes six generated skills into
-the same directory — see [step 12](#12-set-up-openspec-for-spec-driven-planning).)
+Pi loads skills from two scopes. Project skills live in `.pi/skills/` at the repo root and load only
+in that repo, with no install step. Personal skills load in every project from `~/.pi/agent/skills/`.
+Do not keep the same skill name in both scopes: a name collision keeps the first-discovered copy and
+warns on every start. The [root README](../../README.md#skill-scopes) holds the current scope policy.
+
+### Project skills (repo maintenance only)
+
+The repo root `.pi/skills/` keeps only the skills that maintain this setup repo. (OpenSpec writes six
+generated skills into the same directory — see [step 12](#12-set-up-openspec-for-spec-driven-planning).)
 
 - **asd-ste100** — writing and rewriting human-facing docs in clear, simple English: a README,
   changelog, setup guide, tutorial, release note, or user guide. It keeps numbers, commands, paths,
   and links unchanged. The rules are ASD-STE100-inspired; the skill claims no certified compliance
   and ships no approved-word dictionary
-- **pi-extension-authoring** — designing, writing, and debugging Pi extensions
 - **pi-skill-authoring** — authoring and reviewing Agent Skills (SKILL.md files)
+
+### Personal skills (global)
+
+Personal skills are tracked under [`personal-skills/`](./personal-skills/README.md) in this setup
+folder and symlinked into `~/.pi/agent/skills/`:
+
+- **frontend-visual-loop** — browser screenshots the model can see during frontend work
+  ([step 13](#13-frontend-visual-loop-browser-screenshots-the-model-can-see))
+- **pi-extension-authoring** — designing, writing, and debugging Pi extensions
 - **single-file-html-guide** — building one self-contained offline HTML guide: documentation, process
   explainers, scenario explorers, runbooks, read-only dashboards. It settles facts from source files
   first, then draws inline-SVG flowcharts and searchable scenarios. Ships a generic starter at
-  `.pi/skills/single-file-html-guide/assets/guide-template.html`
+  `personal-skills/single-file-html-guide/assets/guide-template.html`
+
+`pi-extension-authoring` and `single-file-html-guide` started as project skills in this setup. The
+multi-setup refactor moved them to personal scope, so they follow you into every repo. To scope a
+personal skill to one project instead, copy it into that project's `.pi/skills/` and remove the
+global symlink — not both.
 
 Pi loads a skill when the task matches its description. Force one with `/skill:asd-ste100`. Run
 `/reload` after you edit a skill during an active session.
-
-Personal skills load in every project. They are tracked under
-[`personal-skills/`](./personal-skills/README.md) and symlinked into `~/.pi/agent/skills/`:
-
-- **frontend-visual-loop** — browser screenshots the model can see during frontend work
-  ([step 13](#13-frontend-visual-loop-browser-screenshots-the-model-can-see)). Copy it into
-  `.pi/skills/` instead to scope it to one repo — not both, since a name collision keeps the
-  first-discovered copy and warns on every start.
 
 ---
 
@@ -755,7 +769,17 @@ Personal skills load in every project. They are tracked under
 
 ---
 
-*Last updated: 2026-11-03 — added the `single-file-html-guide` skill at
+*Last updated: 2026-12-06 — the repo was refactored to hold multiple setup records under `setups/`.
+This guide and `GREENFIELD_GUIDE.md` moved to `setups/pi-single-agent/`, and this setup is marked
+archived (the herdr multiplexer record starts at `setups/herdr-multiplexer/`).
+`personal-skills/` moved with the guide. `pi-extension-authoring` and `single-file-html-guide` moved
+from `.pi/skills/` to `personal-skills/` and are now symlinked into `~/.pi/agent/skills/` (personal
+scope). The root `.pi/skills/` keeps only `asd-ste100`, `pi-skill-authoring`, and the generated
+OpenSpec skills. [Project-Local And Personal Skills](#project-local-and-personal-skills) was rewritten
+for the new split. The `frontend-visual-loop` symlink was repointed to the new tracked path and
+verified to resolve. No setup step, command, flag, version, or measured claim changed.*
+
+*Earlier (2026-11-03) — added the `single-file-html-guide` skill at
 `.pi/skills/single-file-html-guide/` and listed it in
 [Project-Local And Personal Skills](#project-local-and-personal-skills), which took the hand-written
 count from three to four. It was copied from `~/workspace/note/skills/single-file-html-guide`, which

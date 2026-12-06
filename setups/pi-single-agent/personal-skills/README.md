@@ -3,7 +3,7 @@
 These skills belong to **your machine**, not to one project. Pi loads personal skills from
 `~/.pi/agent/skills/` in every session, so they follow you into whatever repo you open. That is right
 for general workflows such as UI inspection. It is wrong for repo-specific work; those skills live in
-[`.pi/skills/`](../.pi/skills).
+the repo root [`.pi/skills/`](../../../.pi/skills).
 
 This directory keeps those skills under version control instead of only in a home folder. Pi does
 **not** discover skills from here. That is deliberate: the tracked copy cannot then collide with a
@@ -12,7 +12,8 @@ project skill of the same name.
 ## Install
 
 Link each skill into the personal skills directory. The repo then stays the single source of truth, so
-an edit takes effect at once with no copy or sync step.
+an edit takes effect at once with no copy or sync step. Run the commands from `setups/pi-single-agent/`
+(the parent of this directory), so `$PWD` resolves the tracked copy:
 
 ```bash
 mkdir -p ~/.pi/agent/skills
@@ -36,3 +37,5 @@ To undo, remove the link: `rm ~/.pi/agent/skills/<name>`. This removes the link,
 | Skill | Purpose |
 |---|---|
 | [frontend-visual-loop](frontend-visual-loop/SKILL.md) | Renders UI with `agent-browser` and returns screenshots to the model as real images while it fixes frontends. See [step 13 of the configuration guide](../CONFIGURATION_GUIDE.md#13-frontend-visual-loop-browser-screenshots-the-model-can-see) |
+| [pi-extension-authoring](pi-extension-authoring/SKILL.md) | Designs, writes, debugs, and packages TypeScript extensions for the Pi coding agent. Moved here from `.pi/skills/` in the 2026-12-06 multi-setup refactor |
+| [single-file-html-guide](single-file-html-guide/SKILL.md) | Builds one self-contained offline HTML guide: documentation, process explainers, scenario explorers, runbooks, read-only dashboards. Moved here from `.pi/skills/` in the 2026-12-06 multi-setup refactor |

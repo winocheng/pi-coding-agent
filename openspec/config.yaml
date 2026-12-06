@@ -1,11 +1,15 @@
 schema: spec-driven
 
 context: |
-  This repo documents how to install and configure the Pi coding agent.
-  It is mostly Markdown (no build/test pipeline); the "code" being changed
-  is documentation, config snippets, and Pi extensions/skills under .pi/.
-  Keep proposals scoped to docs under .pi/ skills, prompt templates, and
-  Markdown guides. Never assume a package manager or CI exists here.
+  This repo records coding agent setups on this machine. Each setup lives in
+  its own folder under setups/ (setups/pi-single-agent is archived;
+  setups/herdr-multiplexer is recorded from scratch). The root .pi/ and
+  openspec/ are workspace tooling for maintaining the repo itself. The repo
+  is mostly Markdown (no build/test pipeline); the "code" being changed is
+  documentation, config snippets, and Pi skills. Keep proposals scoped to
+  the setup records under setups/, the root README, and the workspace
+  tooling. Never assume a package manager or CI exists here. Do not rewrite
+  archived setup records except to fix links or add dated changelog notes.
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
@@ -40,7 +44,7 @@ context: |
 
 # --- greenfield mode: umbrella-roadmap bookkeeping -------------------------------
 # Added 2026-10-05 after adopting OpenSpec on a from-nothing project. See
-# GREENFIELD_GUIDE.md -> "Archive bookkeeping the CLI will not do for you".
+# setups/pi-single-agent/GREENFIELD_GUIDE.md -> "Archive bookkeeping the CLI will not do for you".
 # This key is read by `openspec instructions <apply|archive> --json` and injected
 # into the bundled workflow as `operationGuidance`, so it needs no edits to the
 # generated files under .pi/ and it survives `openspec update`.
