@@ -20,6 +20,7 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
 | `README.md` | Setup overview and status (this file) | Started |
 | `CONFIGURATION_GUIDE.md` | Full setup guide, written step by step as the setup is built | In progress — steps 0–3 recorded and verified on the target |
 | `RESEARCH-orchestrator-workers.md` | Research: role-separated toolsets for orchestrator + worker pi agents under herdr | Done (2026-12-06); proposals not yet applied |
+| `RESEARCH-headless-web-auth.md` | Research: cookie walls, logins, CAPTCHA/2FA, and human intervention on the headless server | Done (2026-12-06); proposals not yet applied |
 | `personal-skills/` | Personal-scope skills for this setup, symlinked into `~/.pi/agent/skills/` | Not started |
 
 ## Recording checklist
