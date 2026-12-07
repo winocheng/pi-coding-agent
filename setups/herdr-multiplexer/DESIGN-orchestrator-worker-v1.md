@@ -86,6 +86,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
 | [`files/extensions/bash-decision-guard.ts`](./files/extensions/bash-decision-guard.ts) | Symlinked into all 3 `extensions/` dirs | System One (`/systemone`) bash risk scorer (0–4 rubric + `outside_workspace`) with regex fallback |
+| [`files/bin/test-decision-guard.py`](./files/bin/test-decision-guard.py) | Run on target (no install) | 43-case calibration suite for the decision endpoint; 43/43 PASS on 2026-12-07 (see CONFIGURATION_GUIDE.md §8) |
 | [`../../personal-skills/`](../../personal-skills/README.md) | Assembled into `~/.pi/agent/skills/` via `install-skills.sh` | Shared personal skills (`herdr-multiplexer` bundle: all 7 skills) |
 
 ---
