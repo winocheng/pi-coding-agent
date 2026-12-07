@@ -433,12 +433,36 @@ escalate instead of prompting, per design.
    `watch-cmd` cannot detect the stall. In normal use the human talks to the orchestrator
    directly and sees the dialog. In CLI-driven tests, the supervisor must read the pane and
    answer with `herdr agent send-keys`.
-2. **Seq-capture friction.** The orchestrator's idiom `echo "$prev_seq" > /tmp/prev_seq.txt`
-   writes outside cwd and triggers a confirm dialog every time. Keep the baseline in a shell
-   variable or a file inside the workspace to avoid the prompt.
-3. **`herdr agent wait` can hang.** It blocked past agent completion twice in this test
+2. **Approval burden: benign commands scored as risky.** Four confirm dialogs appeared across
+   the two tests, all for harmless orchestrator commands. Three causes stack up:
+   - The seq-capture idiom `echo "$prev_seq" > /tmp/prev_seq.txt` writes outside cwd
+     (`outside_cwd` 83–91%, risk 2.3–2.7). Keep the baseline in a shell variable or a file
+     inside the workspace.
+   - Chained commands (`cmd1; cmd2; ...`) contain shell metacharacters, so they bypass the
+     guard's read-only fast path and always go to the API, even when every part is read-only.
+   - The low-confidence rule (`score >= 1.2 && confidence < 0.6`) prompts below the confirm
+     threshold: a benign `git reset -q -- hello.py; git status; git log` scored 1.37 with
+     confidence 0.46 and still prompted.
+   Options if the friction hurts: tune `SYSTEMONE_CONFIRM_THRESHOLD`, split read-only chains
+   into single commands, or extend the guard's fast-path regex. The guard behaved as coded;
+   this is calibration friction, not a malfunction.
+3. **Navigating `ask_user_question` via `send-keys` is fiddly.** The multi-question dialog
+   took ~6 read/navigate cycles to answer. What works:
+   - `down`/`up` move the option cursor; `enter` selects an option.
+   - After selecting, the dialog auto-advances (to the next question, or back to the first).
+     `tab` cycles questions **and** the review page, which is easy to overshoot.
+   - Use `left`/`right` to move between question pages and the Submit page deliberately.
+   - Read the pane after every key (`herdr agent read <name> --source visible`); the header
+     (`← ■ Greeting □ Placement ✓ Submit →`) shows which page is active.
+   - Submit only when the review page lists all answers and shows "Ready to submit".
+4. **Supervisor wakes can be stale.** The orchestrator ends its turn while its own `pi-until`
+   watch waits for the worker, so a supervisor watch on the orchestrator fires mid-test
+   (observed: wake at seq 59 while the orch was still working). On wake, check for the final
+   result marker (e.g. `SMOKE TEST RESULT`) before treating the task as done; if absent,
+   re-arm with a fresh baseline that excludes consumed seqs.
+5. **`herdr agent wait` can hang.** It blocked past agent completion twice in this test
    (interrupted manually). Prefer `pi-until` watches or single `herdr agent get` checks.
-4. **`herdr agent read` refuses history while working** (`agent_not_idle`). Use
+6. **`herdr agent read` refuses history while working** (`agent_not_idle`). Use
    `--source visible` for a live screen, or read after the agent goes idle.
 
 Test panes `w5:p1`/`w5:p2` were closed after recording. `/tmp/herdr-verify` keeps the
@@ -446,10 +470,10 @@ untracked test files (`hello.py`, `src/app.py`); the repo has zero commits.
 
 ---
 
-*Last updated: 2026-12-07 (latest) — interactive smoke tests 8.4 (spawn + talk-back) and
-8.5 (NEEDS_INPUT escalation) both PASS; System One scoring observed live. Recorded operational
-findings: dialogs invisible to state watches, /tmp seq-capture friction, `herdr agent wait`
-hang, `agent read` while working. All design steps 1–8 now verified.*
+*Last updated: 2026-12-07 (latest) — expanded operational findings: approval-burden causes
+(/tmp writes, chained commands bypass the fast path, low-confidence rule), the working
+`send-keys` procedure for multi-question `ask_user_question` dialogs, and stale supervisor
+wakes. Interactive smoke tests 8.4/8.5 PASS; all design steps 1–8 verified.*
 
 *Earlier (2026-12-07) — resolved the System One endpoint gap: the new
 `token-plan.maas.qwencloudapi.com` gateway does not route `/systemone`; the legacy Singapore
