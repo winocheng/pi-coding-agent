@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# pi-orch — launch Pi with the orchestrator agent directory.
+set -euo pipefail
+exec pi --agent-dir "${PI_ORCHESTRATOR_AGENT_DIR:-$HOME/.pi-orchestrator}" "$@"

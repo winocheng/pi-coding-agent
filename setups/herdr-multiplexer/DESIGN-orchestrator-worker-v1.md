@@ -1,0 +1,283 @@
+# Design & Setup Runbook: 3-Profile OpenSpec Orchestrator + Worker (v1)
+
+**Status:** Draft design and setup runbook (not yet executed on `minecraft-wino`).
+Once you run and verify these steps on the target machine, promote the verified steps and
+outputs into [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md).
+
+---
+
+## 1. Architecture Overview
+
+Three Pi profiles live in `$HOME`, sharing one set of credentials, global constitution, and
+personal skills. Plain `pi` stays unrestricted for general work; `pi-orch` runs the specialized
+OpenSpec greenfield orchestrator and spawns `~/.pi-worker` in a split pane inside the same tab
+and checkout (no extra worktree required in v1):
+
+```text
+~/.pi/agent/          -> `pi`      General-purpose single agent (unrestricted, full tools)
+                                   Owns auth.json, models.json, AGENTS.md, skills/
+
+Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
+┌─────────────────────────────────┬─────────────────────────────────┐
+│ Orchestrator (left / top pane)  │ Worker (right / bottom pane)    │
+│ pi --agent-dir ~/.pi-orchestrator│ pi --agent-dir ~/.pi-worker    │
+│                                 │                                 │
+│ Role: OpenSpec planner,         │ Role: single-task implementer   │
+│       reviewer, archive & git   │       and verifier              │
+│ Edits: openspec/ and *.md ONLY  │ Edits: code/config (NO specs/   │
+│        (enforced by role-guard) │        or archive/ or git write)│
+│ Extensions:                     │ Extensions:                     │
+│  - herdr-agent-state (managed)  │  - herdr-agent-state (managed)  │
+│  - pi-until                     │  - role-guard (worker rules)    │
+│  - rpiv-ask-user-question       │                                 │
+│  - pi-web-access                │ Ends every turn with compact    │
+│  - role-guard (orch rules)      │ WORKER RESULT block             │
+└─────────────────────────────────┴─────────────────────────────────┘
+```
+
+### How it works across multiple projects
+
+- The **agent dirs** (`~/.pi/agent`, `~/.pi-orchestrator`, `~/.pi-worker`) live in `$HOME` and
+  define **roles**.
+- The **working directory** (`cwd`) defines the **project** (`/workspace/deepGM-TRPG`,
+  `/workspace/project2`, etc.).
+- Both orchestrator and worker automatically inherit the project's `.pi/` (generated OpenSpec
+  skills/prompts), `openspec/config.yaml`, `AGENTS.md`, and `DESIGN.md`. No per-project
+  orchestrator boilerplate is needed.
+- Plain `pi` (`~/.pi/agent`) can also use the `herdr` CLI to open a workspace and start
+  `pi-orch` for you when convenient, without needing a 3-tier supervision chain.
+
+### How the OpenSpec greenfield loop works (no hand-off files in v1)
+
+1. You open a Herdr tab in your project and run `pi-orch`. You talk **only** to the
+   orchestrator.
+2. **Propose (`/opsx-propose`):** Orchestrator researches with `pi-web-access`, asks design
+   questions with `ask_user_question`, and writes `openspec/changes/<name>/{proposal,design,specs,tasks}.md`
+   directly (allowed by `role-guard.ts`).
+3. **Apply (`/opsx-apply`, one numbered task at a time):**
+   - Orchestrator spawns the worker once via `herdr-worker spawn`:
+     - Landscape pane (`cols >= rows * 2`): splits **right** in the same tab (`--no-focus`).
+     - Portrait pane (`cols < rows * 2`): splits **down** in the same tab (`--no-focus`).
+   - Orchestrator reads `prev_seq=$(herdr-worker seq <name>)`, prompts the worker with **one
+     numbered task** + spec/design paths + verification commands, arms `pi-until` using
+     `herdr-worker watch-cmd <name> "$prev_seq"`, and stops its turn.
+   - When `pi-until` wakes it, the orchestrator runs `herdr agent read <name> --lines 100`:
+     - `STATUS: NEEDS_INPUT` → Orchestrator answers directly if known, or asks **you** via
+       `ask_user_question` and relays the answer to the worker.
+     - `STATUS: DONE` → Orchestrator reviews `git diff` against `specs/`, `design.md`, and
+       root `DESIGN.md`, verifies check outputs, ticks the task in `tasks.md`, and commits.
+4. **Archive (`/opsx-archive`):** Orchestrator archives the child change, ticks the umbrella
+   roadmap `tasks.md`, refreshes capability/delivery counts in `README.md`/`AGENTS.md`, and
+   commits everything together.
+
+### Ready-to-deploy files in this repo
+
+| Repo path | Target path | Purpose |
+|---|---|---|
+| [`files/bin/pi-orch`](./files/bin/pi-orch) | `~/.local/bin/pi-orch` | Wrapper launching `pi --agent-dir ~/.pi-orchestrator` |
+| [`files/bin/herdr-worker`](./files/bin/herdr-worker) | `~/.local/bin/herdr-worker` | Spawn (auto landscape/portrait), `seq`, `watch-cmd`, `close` |
+| [`files/orchestrator/APPEND_SYSTEM.md`](./files/orchestrator/APPEND_SYSTEM.md) | `~/.pi-orchestrator/APPEND_SYSTEM.md` | Specialized OpenSpec orchestrator role prompt |
+| [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
+| [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
+
+---
+
+## 2. Step-by-Step Setup Guide (Run on `minecraft-wino`)
+
+Assume this repo is cloned at `~/pi-coding-agent` on `minecraft-wino`. Adjust `REPO` if you
+cloned it elsewhere.
+
+```bash
+REPO="$HOME/pi-coding-agent/setups/herdr-multiplexer"
+```
+
+### Step 1: Install prerequisites (`jq`, `openspec`)
+
+```bash
+apt update && apt install -y jq
+jq --version
+
+# Install OpenSpec CLI if not already installed
+command -v openspec || npm install -g @fission-ai/openspec
+openspec --version
+```
+
+### Step 2: Install `pi-orch` and `herdr-worker` wrappers
+
+```bash
+mkdir -p ~/.local/bin
+ln -sf "$REPO/files/bin/pi-orch"      ~/.local/bin/pi-orch
+ln -sf "$REPO/files/bin/herdr-worker" ~/.local/bin/herdr-worker
+chmod +x "$REPO/files/bin/pi-orch" "$REPO/files/bin/herdr-worker"
+
+command -v pi-orch herdr-worker
+```
+
+### Step 3: Set up shared global constitution and personal skills in `~/.pi/agent`
+
+Keep `~/.pi/agent` as the single source of truth for credentials, `AGENTS.md`, and personal
+skills (carried over from `setups/pi-single-agent/`):
+
+```bash
+mkdir -p ~/.pi/agent/skills
+ln -sf "$HOME/pi-coding-agent/setups/pi-single-agent/AGENTS.md" ~/.pi/agent/AGENTS.md
+
+for skill in asd-ste100 frontend-visual-loop single-file-html-guide pi-extension-authoring; do
+  ln -sfn "$HOME/pi-coding-agent/setups/pi-single-agent/personal-skills/$skill" \
+    "$HOME/.pi/agent/skills/$skill"
+done
+```
+
+### Step 4: Create `~/.pi-orchestrator` and `~/.pi-worker`
+
+Share credentials, constitution, and skills via symlinks to `~/.pi/agent`:
+
+```bash
+for dir in ~/.pi-orchestrator ~/.pi-worker; do
+  mkdir -p "$dir/extensions"
+  ln -sf ~/.pi/agent/auth.json "$dir/auth.json"
+  [ -f ~/.pi/agent/models.json ] && ln -sf ~/.pi/agent/models.json "$dir/models.json"
+  ln -sf ~/.pi/agent/AGENTS.md "$dir/AGENTS.md"
+  ln -sfn ~/.pi/agent/skills   "$dir/skills"
+done
+```
+
+Install the Herdr Pi integration into **both** role dirs so Herdr tracks state and session
+resume for orchestrator and worker panes:
+
+```bash
+PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" herdr integration install pi
+PI_CODING_AGENT_DIR="$HOME/.pi-worker"       herdr integration install pi
+ls -la ~/.pi-orchestrator/extensions/herdr-agent-state.ts ~/.pi-worker/extensions/herdr-agent-state.ts
+```
+
+### Step 5: Link role prompts (`APPEND_SYSTEM.md`) and `role-guard.ts`
+
+Notice `role-guard.ts` is linked into `~/.pi-orchestrator` and `~/.pi-worker` — **not** into
+`~/.pi/agent` (plain `pi` stays completely unrestricted):
+
+```bash
+# Role prompts
+ln -sf "$REPO/files/orchestrator/APPEND_SYSTEM.md" ~/.pi-orchestrator/APPEND_SYSTEM.md
+ln -sf "$REPO/files/worker/APPEND_SYSTEM.md"       ~/.pi-worker/APPEND_SYSTEM.md
+
+# Path-aware role guard extension
+ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-orchestrator/extensions/role-guard.ts
+ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-worker/extensions/role-guard.ts
+```
+
+### Step 6: Configure `settings.json` for each role
+
+> `settings.json` is gitignored on purpose. Edit each file directly on the target machine.
+
+**Plain `pi` (`~/.pi/agent/settings.json`):** Leave your existing general settings as-is.
+
+**Orchestrator (`~/.pi-orchestrator/settings.json`):** Keep `edit` and `write` enabled so
+`/opsx-propose`, `/opsx-archive`, and roadmap bookkeeping work (`role-guard.ts` blocks edits
+outside `openspec/` and `*.md`):
+
+```json
+{
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"]
+}
+```
+
+**Worker (`~/.pi-worker/settings.json`):** Full coding tools + auto-trust so spawned workers
+do not stall on project-trust dialogs in repos you control:
+
+```json
+{
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"],
+  "defaultProjectTrust": "always"
+}
+```
+
+*(Add `"defaultProvider"` / `"defaultModel"` to each file later when you configure your
+Gemini 4 Neon / `qwen4-max` split.)*
+
+### Step 7: Install extensions per profile
+
+Install general tools in `~/.pi/agent` (if not already present) and orchestrator tools in
+`~/.pi-orchestrator`:
+
+```bash
+# General `pi` (optional: keep parity with your single-agent setup)
+pi install npm:@juicesharp/rpiv-ask-user-question
+pi install npm:pi-web-access
+
+# Orchestrator (`pi-orch`)
+PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install git:github.com/joelhooks/pi-until@main
+PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:@juicesharp/rpiv-ask-user-question
+PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:pi-web-access
+```
+
+Do **not** install `pi-until` or `rpiv-ask-user-question` in `~/.pi-worker`.
+
+### Step 8: Smoke-test all three profiles before your first real project
+
+Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-test`):
+
+1. **Check pane geometry JSON** (confirms `herdr pane get` field names on `herdr 0.9.5`):
+   ```bash
+   herdr pane get "$HERDR_PANE_ID" | jq .
+   ```
+   Confirm the width/height (`cols`/`rows` or `width`/`height`) fields. If `herdr 0.9.5` uses
+   different field names, update `detect_direction()` in [`files/bin/herdr-worker`](./files/bin/herdr-worker).
+
+2. **Verify extension loading on all three profiles:**
+   ```bash
+   pi -p "Reply OK only."
+   pi-orch -p "Reply OK only."
+   PI_CODING_AGENT_DIR="$HOME/.pi-worker" pi -p "Reply OK only."
+   ```
+
+3. **Verify `role-guard.ts` boundaries:**
+   - **Plain `pi`:** can edit `src/app.py` and run `git commit` normally.
+   - **Orchestrator (`pi-orch`):** editing `openspec/test.md` or `README.md` **succeeds**;
+     editing `src/app.py` or running `sed -i` is **blocked**.
+   - **Worker (`~/.pi-worker`):** editing `src/app.py` **succeeds**; editing
+     `openspec/specs/foo.md`, running `openspec archive`, `git commit`, or `herdr pane list`
+     is **blocked**.
+
+4. **Test landscape/portrait spawn + direct talk-back:**
+   - Start `pi-orch` in `/tmp/herdr-test`.
+   - Tell `pi-orch`: *"Spawn a worker, ask it to create `hello.py` with one print statement,
+     wait for it with `pi-until`, review the diff, and report back without committing."*
+   - Verify:
+     - Worker opens to the **right** (landscape) or **bottom** (portrait) in the same tab,
+       without stealing focus.
+     - Orchestrator returns to idle while `pi-until` watches, then wakes and reads the
+       `WORKER RESULT` block.
+
+5. **Test question escalation:**
+   - Tell `pi-orch`: *"Ask the worker to add a greeting message to `hello.py`, without
+     specifying the language."*
+   - Verify the worker returns `STATUS: NEEDS_INPUT` and `pi-orch` either answers from context
+     or calls `ask_user_question` to ask you, then relays your answer.
+
+---
+
+## 3. Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `herdr-worker spawn` always splits `right` even in portrait | `herdr pane get "$HERDR_PANE_ID"` uses different JSON keys than `cols`/`rows`/`width`/`height`, so `detect_direction` fell back to `120x40` | Run `herdr pane get "$HERDR_PANE_ID" \| jq .`, check the real dimension keys, and update `detect_direction()` in [`files/bin/herdr-worker`](./files/bin/herdr-worker). Use `--direction down` as an immediate override. |
+| `herdr agent start` fails with `agent_not_ready` | Worker hit a project-trust dialog or login prompt on startup | Inspect with `herdr agent read <pane_id>`. Confirm `~/.pi-worker/auth.json` symlink is valid and `"defaultProjectTrust": "always"` is set in `~/.pi-worker/settings.json`. |
+| `pi-until` wakes immediately before the worker starts | `completion_seq` was not captured *before* `herdr agent prompt`, or `herdr agent get` JSON field path differs | Run `herdr agent get <name> \| jq .` to confirm where `status` and `completion_seq` sit in the JSON, and adjust `cmd_seq` / `cmd_watch_cmd` in `herdr-worker`. |
+| `pi-until` never wakes after the worker finishes | `herdr-agent-state.ts` was not installed in `~/.pi-worker/extensions/` | Run `PI_CODING_AGENT_DIR="$HOME/.pi-worker" herdr integration install pi` and restart the worker. |
+| Orchestrator gets truncated worker output from `herdr agent read` | Verbose output pushed the `WORKER RESULT` block past the last 100 lines | Increase `--lines 200` on `herdr agent read`. If long outputs become frequent, upgrade to a `/tmp/herdr-runs/<id>/report.md` hand-off file. |
+| `pi-orch` gets blocked editing an OpenSpec file | Path normalization mismatch or file is outside `openspec/` and not `.md` | Check the exact path shown in the block reason; `role-guard.ts` allows `openspec/**` and `*.md`. |
+| `role-guard.ts` blocks the wrong role | `PI_CODING_AGENT_DIR` does not end with `pi-orchestrator` or `pi-worker` | Launch via `pi-orch` / `herdr-worker spawn`, or set `PI_ROLE=orchestrator\|worker` explicitly. |
+| Agent name collision across two projects | Manually passed `--name worker` in two workspaces | Omit `--name` so `herdr-worker spawn` generates a pane-unique name (`w-<pane_id>`). |
+
+---
+
+## 4. Planned v2 Upgrades (Keep Out of v1)
+
+- **Model split:** Set `~/.pi-orchestrator/settings.json` to Gemini 4 Neon while keeping
+  `~/.pi-worker/settings.json` on `qwen4-max`.
+- **Multiple parallel workers:** Add a `--worktree` flag to `herdr-worker spawn` wrapping
+  `herdr worktree create` and switch to `/tmp/herdr-runs/<id>/report.md` hand-off files.
+- **Frontend visual loop on worker:** Add `agent-browser` + `pi-agent-browser-native` to
+  `~/.pi-worker` (and headed Chrome + noVNC under a dedicated non-root `agent` user from
+  [`RESEARCH-headless-web-auth.md`](./RESEARCH-headless-web-auth.md)).
