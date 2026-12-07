@@ -85,7 +85,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
 | [`files/extensions/bash-decision-guard.ts`](./files/extensions/bash-decision-guard.ts) | Symlinked into all 3 `extensions/` dirs | System One (`/systemone`) bash risk scorer (0–4 rubric + `outside_workspace`) with regex fallback |
-| [`personal-skills/`](./personal-skills/README.md) | Symlinked into `~/.pi/agent/skills/` | `herdr-ops`, `grill-me`, and `code-review` personal skills |
+| [`../../personal-skills/`](../../personal-skills/README.md) | Assembled into `~/.pi/agent/skills/` via `install-skills.sh` | Shared personal skills (`herdr-multiplexer` bundle: all 7 skills) |
 
 ---
 
@@ -133,21 +133,14 @@ command -v pi-orch herdr-worker
 ### Step 3: Set up shared global constitution and personal skills in `~/.pi/agent`
 
 Keep `~/.pi/agent` as the single source of truth for credentials, `AGENTS.md`, and personal
-skills (4 carried over from `setups/pi-single-agent/` + 3 multiplexer skills in
-`personal-skills/`):
+skills. Assemble the `herdr-multiplexer` skill bundle (all 7 shared skills) using the repo's
+[`install-skills.sh`](../../personal-skills/install-skills.sh) script:
 
 ```bash
-mkdir -p ~/.pi/agent/skills
 ln -sf "$HOME/pi-coding-agent/setups/pi-single-agent/AGENTS.md" ~/.pi/agent/AGENTS.md
 
-for skill in asd-ste100 frontend-visual-loop single-file-html-guide pi-extension-authoring; do
-  ln -sfn "$HOME/pi-coding-agent/setups/pi-single-agent/personal-skills/$skill" \
-    "$HOME/.pi/agent/skills/$skill"
-done
-
-for skill in herdr-ops grill-me code-review; do
-  ln -sfn "$REPO/personal-skills/$skill" "$HOME/.pi/agent/skills/$skill"
-done
+chmod +x "$HOME/pi-coding-agent/personal-skills/install-skills.sh"
+"$HOME/pi-coding-agent/personal-skills/install-skills.sh" herdr-multiplexer --clean
 ```
 
 ### Step 4: Create `~/.pi-orchestrator` and `~/.pi-worker`

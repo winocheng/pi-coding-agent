@@ -20,13 +20,13 @@ notes, and skills for one working setup. It is a personal reference, not officia
 │   ├── skills/                # repo-maintenance skills + generated OpenSpec skills
 │   └── prompts/               # generated OpenSpec prompt templates
 ├── openspec/                  # OpenSpec scaffold for changes to THIS repo
+├── personal-skills/           # shared personal-scope skills + install-skills.sh assembler
 └── setups/
     ├── pi-single-agent/       # archived setup record
     │   ├── README.md          # setup overview
     │   ├── AGENTS.md          # global constitution, symlinked to ~/.pi/agent/AGENTS.md
     │   ├── CONFIGURATION_GUIDE.md
-    │   ├── GREENFIELD_GUIDE.md
-    │   └── personal-skills/   # personal-scope skills, symlinked into ~/.pi/agent/skills/
+    │   └── GREENFIELD_GUIDE.md
     └── herdr-multiplexer/     # new setup record, built from scratch
 ```
 
@@ -57,28 +57,32 @@ Only skills required to maintain this setup repo live here:
 
 ### Personal skills (global)
 
-Personal skills are tracked under a setup's `personal-skills/` folder and symlinked into
-`~/.pi/agent/skills/`. The repo stays the single source of truth; the symlink makes the skill global.
-Current personal skills (from the [pi-single-agent](./setups/pi-single-agent/personal-skills/README.md)
-record):
+Personal skills are decoupled from individual setups and tracked at the repo root under
+[`personal-skills/`](./personal-skills/README.md). Pi does not auto-discover skills from
+`personal-skills/`; instead, [`personal-skills/install-skills.sh`](./personal-skills/install-skills.sh)
+assembles and symlinks the right bundle into `~/.pi/agent/skills/` for each setup:
 
-| Skill | Purpose |
-|---|---|
-| `frontend-visual-loop` | Browser screenshots the model can see during frontend work |
-| `pi-extension-authoring` | Designing, writing, and debugging Pi extensions |
-| `single-file-html-guide` | Building one self-contained offline HTML guide |
-| `asd-ste100` | Writing standard for human-facing docs: short sentences, active voice, preserved literals |
+| Skill | Setups | Purpose |
+|---|---|---|
+| `frontend-visual-loop` | `pi-single-agent`, `herdr-multiplexer` | Browser screenshots the model can see during frontend work |
+| `pi-extension-authoring` | `pi-single-agent`, `herdr-multiplexer` | Designing, writing, and debugging Pi extensions |
+| `single-file-html-guide` | `pi-single-agent`, `herdr-multiplexer` | Building one self-contained offline HTML guide |
+| `asd-ste100` | `pi-single-agent`, `herdr-multiplexer` | Writing standard for human-facing docs: short sentences, active voice, preserved literals |
+| `herdr-ops` | `herdr-multiplexer` | Opening Herdr workspaces/tabs, inspecting panes/agents, and launching `pi-orch` safely |
+| `grill-me` | `herdr-multiplexer` | Stress-testing requirements and design choices before `/opsx-propose` |
+| `code-review` | `herdr-multiplexer` | Spec-aware review of diffs against `openspec/` specs and `DESIGN.md` invariants |
 
-To install a personal skill from a setup record, run from the setup folder (the parent of
-`personal-skills/`):
+To assemble and install the personal skills for a setup, run from the repository root:
 
 ```bash
-mkdir -p ~/.pi/agent/skills
-ln -s "$PWD/personal-skills/<name>" ~/.pi/agent/skills/<name>
+./personal-skills/install-skills.sh herdr-multiplexer --clean
+# or for the archived single-agent machine:
+./personal-skills/install-skills.sh pi-single-agent --clean
 ```
 
 To make a skill project-scoped instead, copy it into that project's `.pi/skills/`. Do not also link
-it globally. See each setup's guide for its full skill notes.
+it globally. See [`personal-skills/README.md`](./personal-skills/README.md) for options (`--target`,
+`--dry-run`, `--clean`).
 
 ## Standing rules (global constitution)
 
@@ -94,8 +98,8 @@ tracked file; the symlink picks changes up on the next session.
 1. Create `setups/<name>/`.
 2. Add a `README.md` with the setup's status, environment, and scope.
 3. Write the configuration guide from scratch as you build the setup. Record only verified steps.
-4. Track any personal-scope skills under `setups/<name>/personal-skills/` and symlink them into
-   `~/.pi/agent/skills/`.
+4. Add any new personal-scope skills to the shared [`personal-skills/`](./personal-skills/README.md)
+   folder and register the setup's skill bundle in [`personal-skills/install-skills.sh`](./personal-skills/install-skills.sh).
 5. Add the setup to the [Setups](#setups) table above.
 6. When a newer setup replaces an old one, mark the old record **Archived** in the table and in its
    README. Do not delete it.
