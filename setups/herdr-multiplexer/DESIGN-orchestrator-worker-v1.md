@@ -16,9 +16,9 @@ and checkout (no extra worktree required in v1):
 ```text
 ~/.pi/agent/          -> `pi`      General-purpose single agent (unrestricted, full tools)
                                    Owns auth.json, models.json, AGENTS.md, skills/
-                                   Extensions: herdr-agent-state, pi-until, pi-web-access,
-                                   rpiv-ask-user-question, pi-agent-browser-native,
-                                   confirm-destructive
+                                   Extensions: herdr-agent-state, pi-until, rpiv-todo,
+                                   pi-web-access, rpiv-ask-user-question,
+                                   pi-agent-browser-native, confirm-destructive
 
 Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 ┌─────────────────────────────────┬─────────────────────────────────┐
@@ -32,10 +32,10 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 │ Extensions:                     │ Extensions:                     │
 │  - herdr-agent-state (managed)  │  - herdr-agent-state (managed)  │
 │  - pi-until                     │  - role-guard (worker rules)    │
-│  - rpiv-ask-user-question       │  - pi-agent-browser-native      │
-│  - pi-web-access                │                                 │
-│  - role-guard (orch rules)      │ Ends every turn with compact    │
-│                                 │ WORKER RESULT block             │
+│  - rpiv-todo                    │  - pi-agent-browser-native      │
+│  - rpiv-ask-user-question       │                                 │
+│  - pi-web-access                │ Ends every turn with compact    │
+│  - role-guard (orch rules)      │ WORKER RESULT block             │
 └─────────────────────────────────┴─────────────────────────────────┘
 ```
 
@@ -84,6 +84,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
 | [`files/extensions/confirm-destructive.ts`](./files/extensions/confirm-destructive.ts) | `~/.pi/agent/extensions/confirm-destructive.ts` | Prompts `y/n` before irreversible shell commands in general `pi` |
+| [`personal-skills/`](./personal-skills/README.md) | Symlinked into `~/.pi/agent/skills/` | `herdr-ops`, `grill-me`, and `code-review` personal skills |
 
 ---
 
@@ -131,7 +132,8 @@ command -v pi-orch herdr-worker
 ### Step 3: Set up shared global constitution and personal skills in `~/.pi/agent`
 
 Keep `~/.pi/agent` as the single source of truth for credentials, `AGENTS.md`, and personal
-skills (carried over from `setups/pi-single-agent/`):
+skills (4 carried over from `setups/pi-single-agent/` + 3 multiplexer skills in
+`personal-skills/`):
 
 ```bash
 mkdir -p ~/.pi/agent/skills
@@ -140,6 +142,10 @@ ln -sf "$HOME/pi-coding-agent/setups/pi-single-agent/AGENTS.md" ~/.pi/agent/AGEN
 for skill in asd-ste100 frontend-visual-loop single-file-html-guide pi-extension-authoring; do
   ln -sfn "$HOME/pi-coding-agent/setups/pi-single-agent/personal-skills/$skill" \
     "$HOME/.pi/agent/skills/$skill"
+done
+
+for skill in herdr-ops grill-me code-review; do
+  ln -sfn "$REPO/personal-skills/$skill" "$HOME/.pi/agent/skills/$skill"
 done
 ```
 
@@ -224,12 +230,14 @@ monorepos like `deepGM-TRPG` can move between backend and frontend without respa
 ```bash
 # General `pi` (`~/.pi/agent`)
 pi install git:github.com/joelhooks/pi-until@main
+pi install npm:@juicesharp/rpiv-todo
 pi install npm:@juicesharp/rpiv-ask-user-question
 pi install npm:pi-web-access
 pi install npm:pi-agent-browser-native
 
 # Orchestrator (`pi-orch` -> `~/.pi-orchestrator`)
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install git:github.com/joelhooks/pi-until@main
+PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:@juicesharp/rpiv-todo
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:@juicesharp/rpiv-ask-user-question
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:pi-web-access
 
@@ -237,7 +245,7 @@ PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:pi-web-access
 PI_CODING_AGENT_DIR="$HOME/.pi-worker" pi install npm:pi-agent-browser-native
 ```
 
-Do **not** install `pi-until` or `rpiv-ask-user-question` in `~/.pi-worker`.
+Do **not** install `pi-until`, `rpiv-todo`, or `rpiv-ask-user-question` in `~/.pi-worker`.
 
 ### Step 8: Smoke-test all three profiles before your first real project
 

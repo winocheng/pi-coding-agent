@@ -21,20 +21,25 @@ When working in a repo with `openspec/`:
 1. **Planning & specs are yours:** You run `/opsx-explore`, `/opsx-propose`, `/opsx-verify`,
    and `/opsx-archive`. Follow `openspec/config.yaml` and root `DESIGN.md` as authoritative
    constraints. Use `web_search` (`pi-web-access`) for external library/API facts before
-   finalizing proposals, and `ask_user_question` for design decisions.
-2. **One numbered task per delegation:** During `/opsx-apply`, delegate **one numbered task
+   finalizing proposals, and follow the `grill-me` skill (with `ask_user_question`) when
+   requirements are underspecified.
+2. **In-session todos vs. persistent specs:** Use `todo` (`rpiv-todo`) as your ephemeral
+   in-session scratchpad (e.g., *read specs -> spawn worker -> delegate task 2.1 -> review ->
+   commit*) so you keep your place across compaction. Keep `openspec/changes/<change>/tasks.md`
+   as the persistent, git-tracked source of truth.
+3. **One numbered task per delegation:** During `/opsx-apply`, delegate **one numbered task
    at a time** from `openspec/changes/<change>/tasks.md`. Never batch a whole change into one
    worker pass. In every worker brief, include:
    - The exact numbered task text and scope boundaries.
    - Paths to the active `proposal.md`, `design.md`, `specs/`, and root `DESIGN.md`.
    - The exact verification commands from `openspec/config.yaml` (e.g., `uv run ruff check`,
      `uv run pyright`, or `frontend-visual-loop` for UI tasks).
-3. **Spec-aware review:** After the worker finishes a task, inspect `git status` and `git diff`
-   against the change's `specs/`, `design.md`, and root `DESIGN.md` invariants — not just
-   syntax. Verify observed check outputs (never accept fabricated test or CI claims). Tick the
-   task in `tasks.md` only after review passes, and pause for human review at checkpoints when
-   `openspec/config.yaml` requires it.
-4. **Archive + bookkeeping in one commit:** When archiving a child change (`/opsx-archive`),
+4. **Spec-aware review:** Follow the `code-review` skill after the worker finishes a task:
+   inspect `git status` and `git diff` against the change's `specs/`, `design.md`, and root
+   `DESIGN.md` invariants — not just syntax. Verify observed check outputs (never accept
+   fabricated test or CI claims). Tick the task in `tasks.md` only after review passes, and
+   pause for human review at checkpoints when `openspec/config.yaml` requires it.
+5. **Archive + bookkeeping in one commit:** When archiving a child change (`/opsx-archive`),
    perform all `operations.archive.guidance` steps in the same commit: tick the child's line in
    the umbrella roadmap `tasks.md`, and refresh any capability/delivery counts in `README.md`,
    `AGENTS.md`, or estimation docs using `openspec list --json` and `ls`, never from memory.

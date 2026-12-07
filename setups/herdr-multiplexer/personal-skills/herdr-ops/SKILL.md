@@ -1,0 +1,66 @@
+---
+name: herdr-ops
+description: Drive the Herdr terminal multiplexer CLI to create workspaces, split panes, inspect running agents, and launch `pi-orch` orchestrator sessions. Use whenever the user asks to open a Herdr workspace or tab, spin up an orchestrator for another project, inspect what other panes or agents are doing, read another agent's output, or run `herdr` CLI commands. Do NOT use for ordinary shell commands or background builds that do not involve Herdr.
+compatibility: Requires `herdr` and `jq` on PATH inside a running Herdr server environment.
+---
+
+# Herdr Operations
+
+Use Herdr as the terminal and agent multiplexer layer. The managed `herdr-agent-state.ts`
+extension only reports session status to Herdr; it does not expose layout or agent control
+tools. Drive Herdr through the `herdr` CLI with `bash`.
+
+## Safety rules
+
+- **Never run `herdr server stop`** from inside a live session — it terminates every pane,
+  including your own.
+- **Never close panes you did not create** unless the user explicitly names the pane to close.
+- **Always pass `--no-focus`** on `workspace create`, `tab create`, and `pane split` so you do
+  not yank the user's active view away.
+- **Parse JSON IDs with `jq`** from creation commands; never guess pane IDs.
+- **Keep agent names server-unique** and valid (`[a-z][a-z0-9_-]{0,31}`), e.g., `orch-deepgm`
+  or `w-w1-p2`.
+
+## Common workflows
+
+### 1. Spin up an orchestrator (`pi-orch`) for a project
+
+Use this when the user asks to start a project session or open an orchestrator in another
+directory:
+
+```bash
+created=$(herdr workspace create --cwd "/workspace/project-name" --label "project-name" --no-focus)
+pane_id=$(printf '%s' "$created" | jq -r '.result.root_pane.pane_id')
+
+herdr agent start "orch-project-name" --kind pi --pane "$pane_id" -- \
+  --agent-dir "$HOME/.pi-orchestrator"
+```
+
+Verify startup by checking the returned status. If `agent start` returns `agent_not_ready`,
+inspect the pane with `herdr agent read "$pane_id"` before retrying.
+
+### 2. Inspect running workspaces, panes, and agents
+
+```bash
+herdr agent list
+herdr agent get <name-or-pane>
+herdr agent read <name-or-pane> --lines 100
+```
+
+- `idle` and `done` both mean ready for input.
+- `blocked` means an interactive prompt or approval dialog is on screen — read the pane before
+  sending keys or alerting the user.
+- `unknown` means an agent is present without a confident lifecycle classification; do not treat
+  it as completed work.
+
+### 3. Send prompts or keys to a live agent
+
+- Submit a prompt: `herdr agent prompt <name> "<message>"` (refuses a `blocked` agent).
+- Send interactive keys only after reading the screen: `herdr agent send-keys <name> enter`.
+- Prefer non-blocking `pi-until` watches over blocking `herdr agent wait` loops in `bash`.
+
+### 4. Clean up panes you created
+
+```bash
+herdr pane close <pane-id>
+```
