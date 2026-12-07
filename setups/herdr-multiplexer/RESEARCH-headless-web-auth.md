@@ -104,7 +104,8 @@ login into the agent's browser — on a headless box that interactive step happe
 
 **Initial setup (per site):**
 
-1. From your laptop: `ssh -N -L 6080:127.0.0.1:6080 root@minecraft-wino` (or Tailscale).
+1. From your laptop: `ssh -N -L 6080:127.0.0.1:6080 root@<server>` (or Tailscale). Replace
+   `<server>` with the target machine's hostname or address.
 2. Open `http://localhost:6080/vnc.html`, log into the site in the server's Chrome, complete
    2FA/CAPTCHA by hand.
 3. Done — the profile keeps the session. Optionally disable noVNC until needed again.
@@ -132,7 +133,7 @@ google-chrome --remote-debugging-port=9222 --user-data-dir="$HOME/chrome-debug-p
 agent-browser --auto-connect state save ./site-auth.json
 
 # Copy to the server (encrypted variant: set AGENT_BROWSER_ENCRYPTION_KEY on both sides):
-scp site-auth.json minecraft-wino:~/.agent-browser-imports/
+scp site-auth.json <server>:~/.agent-browser-imports/
 
 # On the server, load into the shared browser session:
 agent-browser --cdp 9222 state load ~/.agent-browser-imports/site-auth.json
@@ -158,7 +159,7 @@ Caveats (documented or observed in the sources):
   prefer limited-permission accounts; remember prompt injection from page content is real —
   agent-browser's `allowedDomains`, `--confirm-actions`, and content boundaries exist for this.
 - Run the browser + agents as a **dedicated non-root user** (§8), with resource caps if the box
-  hosts other services (your NucBox also runs Minecraft, presumably).
+  hosts other services.
 - Vault/state encryption keys live in the environment or a root-only file, never in the repo.
 
 ## 7. Alternatives and why they lose
@@ -213,7 +214,7 @@ Blocked-state notifications route you to noVNC when a wall needs a human.
 
 ## 9. Open questions before building
 
-- [ ] Tailscale on the NucBox, or SSH-tunnel-only? (Tailscale makes phone intervention pleasant.)
+- [ ] Tailscale on the server, or SSH-tunnel-only? (Tailscale makes phone intervention pleasant.)
 - [ ] Which sites actually need logins for your workflows? Start with those; don't log in to
       everything "just in case" (crown-jewels minimization).
 - [ ] Dedicated `agent` user: migrate pi/herdr config, or run the whole stack fresh under it?

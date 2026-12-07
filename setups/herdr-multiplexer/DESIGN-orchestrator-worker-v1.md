@@ -1,6 +1,6 @@
 # Design & Setup Runbook: 3-Profile OpenSpec Orchestrator + Worker (v1)
 
-**Status:** Draft design and setup runbook (not yet executed on `minecraft-wino`).
+**Status:** Draft design and setup runbook (not yet executed on the target server).
 Once you run and verify these steps on the target machine, promote the verified steps and
 outputs into [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md).
 
@@ -89,9 +89,9 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 
 ---
 
-## 2. Step-by-Step Setup Guide (Run on `minecraft-wino`)
+## 2. Step-by-Step Setup Guide (Run on the target server)
 
-Assume this repo is cloned at `~/pi-coding-agent` on `minecraft-wino`.
+Assume this repo is cloned at `~/pi-coding-agent` on the target machine.
 
 ```bash
 REPO="$HOME/pi-coding-agent/setups/herdr-multiplexer"
