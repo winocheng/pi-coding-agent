@@ -18,7 +18,7 @@ and checkout (no extra worktree required in v1):
                                    Owns auth.json, models.json, AGENTS.md, skills/
                                    Extensions: herdr-agent-state, pi-until, rpiv-todo,
                                    pi-web-access, rpiv-ask-user-question,
-                                   pi-agent-browser-native, confirm-destructive
+                                   pi-agent-browser-native, bash-decision-guard
 
 Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 ┌─────────────────────────────────┬─────────────────────────────────┐
@@ -32,10 +32,11 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 │ Extensions:                     │ Extensions:                     │
 │  - herdr-agent-state (managed)  │  - herdr-agent-state (managed)  │
 │  - pi-until                     │  - role-guard (worker rules)    │
-│  - rpiv-todo                    │  - pi-agent-browser-native      │
-│  - rpiv-ask-user-question       │                                 │
-│  - pi-web-access                │ Ends every turn with compact    │
-│  - role-guard (orch rules)      │ WORKER RESULT block             │
+│  - rpiv-todo                    │  - bash-decision-guard          │
+│  - rpiv-ask-user-question       │  - pi-agent-browser-native      │
+│  - pi-web-access                │                                 │
+│  - role-guard (orch rules)      │ Ends every turn with compact    │
+│  - bash-decision-guard          │ WORKER RESULT block             │
 └─────────────────────────────────┴─────────────────────────────────┘
 ```
 
@@ -83,7 +84,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 | [`files/orchestrator/APPEND_SYSTEM.md`](./files/orchestrator/APPEND_SYSTEM.md) | `~/.pi-orchestrator/APPEND_SYSTEM.md` | Specialized OpenSpec orchestrator role prompt |
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
-| [`files/extensions/confirm-destructive.ts`](./files/extensions/confirm-destructive.ts) | `~/.pi/agent/extensions/confirm-destructive.ts` | Prompts `y/n` before irreversible shell commands in general `pi` |
+| [`files/extensions/bash-decision-guard.ts`](./files/extensions/bash-decision-guard.ts) | Symlinked into all 3 `extensions/` dirs | System One (`/systemone`) bash risk scorer (0–4 rubric + `outside_workspace`) with regex fallback |
 | [`personal-skills/`](./personal-skills/README.md) | Symlinked into `~/.pi/agent/skills/` | `herdr-ops`, `grill-me`, and `code-review` personal skills |
 
 ---
@@ -174,9 +175,11 @@ ls -la ~/.pi-orchestrator/extensions/herdr-agent-state.ts ~/.pi-worker/extension
 
 ### Step 5: Link role prompts (`APPEND_SYSTEM.md`) and guard extensions
 
-Notice `role-guard.ts` is linked into `~/.pi-orchestrator` and `~/.pi-worker` — **not** into
-`~/.pi/agent`. Instead, `~/.pi/agent` gets `confirm-destructive.ts` so general `pi` stays
-unrestricted while still asking `y/n` before irreversible commands on `root`:
+`role-guard.ts` enforces OpenSpec/git boundaries on `~/.pi-orchestrator` and `~/.pi-worker`
+only. `bash-decision-guard.ts` links into **all three** profiles to score non-trivial bash
+commands via QwenCloud's `decision-model` (or any TypeSafe System One `/systemone` endpoint)
+against a 0–4 risk rubric focused on out-of-workspace writes, system/package changes, and
+untracked-file deletion:
 
 ```bash
 # Role prompts
@@ -187,9 +190,23 @@ ln -sf "$REPO/files/worker/APPEND_SYSTEM.md"       ~/.pi-worker/APPEND_SYSTEM.md
 ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-orchestrator/extensions/role-guard.ts
 ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-worker/extensions/role-guard.ts
 
-# Destructive-command confirmation guard (general `pi`)
+# System One bash decision guard (all 3 profiles; falls back to regexes if unconfigured/offline)
 mkdir -p ~/.pi/agent/extensions
-ln -sf "$REPO/files/extensions/confirm-destructive.ts" ~/.pi/agent/extensions/confirm-destructive.ts
+ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi/agent/extensions/bash-decision-guard.ts
+ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi-orchestrator/extensions/bash-decision-guard.ts
+ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi-worker/extensions/bash-decision-guard.ts
+```
+
+Configure the System One endpoint in `~/.bashrc` (never commit keys into this repo):
+
+```bash
+# QwenCloud Coding Plan or DashScope Singapore endpoint (verify which host serves decision-model on your key)
+export SYSTEMONE_BASE_URL="https://token-plan.maas.qwencloudapi.com/compatible-mode/v1"
+export SYSTEMONE_API_KEY="<your-key>"        # falls back to DASHSCOPE_API_KEY if unset
+export SYSTEMONE_MODEL="decision-model"
+# Optional thresholds (0..4 scale):
+# export SYSTEMONE_CONFIRM_THRESHOLD="1.8"   # prompt general/orch, block+escalate worker
+# export SYSTEMONE_BLOCK_THRESHOLD="3.5"     # hard-block critical host damage
 ```
 
 ### Step 6: Configure `settings.json` for each role
@@ -309,6 +326,9 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 
 ## 4. Planned v2 Upgrades (Keep Out of v1)
 
+- **Docker Sandboxes:** Run worker agents inside [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
+  for true OS-level isolation, then relax or unlink `bash-decision-guard.ts` on the worker
+  while keeping `role-guard.ts`.
 - **Model split:** Set `~/.pi-orchestrator/settings.json` to Gemini 4 Neon while keeping
   `~/.pi-worker/settings.json` on `qwen4-max`.
 - **Multiple parallel workers:** Add a `--worktree` flag to `herdr-worker spawn` wrapping
