@@ -22,7 +22,7 @@ as executed there. It replaces the single-agent Pi setup, which stays archived a
 | `RESEARCH-orchestrator-workers.md` | Research: role-separated toolsets for orchestrator + worker pi agents under herdr | Done (2026-12-06); proposals not yet applied |
 | `RESEARCH-headless-web-auth.md` | Research: cookie walls, logins, CAPTCHA/2FA, and human intervention on the headless server | Done (2026-12-06); proposals not yet applied |
 | `DESIGN-orchestrator-worker-v1.md` | Concrete v1 design, step-by-step setup runbook, and troubleshooting guide (3 profiles: `pi` general + `pi-orch` OpenSpec orchestrator + `~/.pi-worker`) | Drafted (2026-12-07); not yet executed on target |
-| `files/` | Deployable v1 artifacts: `pi-orch` & `herdr-worker` scripts, OpenSpec role `APPEND_SYSTEM.md` prompts, and path-aware `role-guard.ts` extension | Drafted (2026-12-07); `role-guard.ts` passed static preflight |
+| `files/` | Deployable v1 artifacts: `pi-orch` & `herdr-worker` scripts, OpenSpec role `APPEND_SYSTEM.md` prompts, `role-guard.ts`, and `confirm-destructive.ts` | Drafted (2026-12-07); extensions passed static preflight |
 | `personal-skills/` | Personal-scope skills for this setup, symlinked into `~/.pi/agent/skills/` | Not started |
 
 ## Recording checklist

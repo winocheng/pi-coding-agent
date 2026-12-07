@@ -16,6 +16,9 @@ and checkout (no extra worktree required in v1):
 ```text
 ~/.pi/agent/          -> `pi`      General-purpose single agent (unrestricted, full tools)
                                    Owns auth.json, models.json, AGENTS.md, skills/
+                                   Extensions: herdr-agent-state, pi-until, pi-web-access,
+                                   rpiv-ask-user-question, pi-agent-browser-native,
+                                   confirm-destructive
 
 Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 ┌─────────────────────────────────┬─────────────────────────────────┐
@@ -29,9 +32,10 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 │ Extensions:                     │ Extensions:                     │
 │  - herdr-agent-state (managed)  │  - herdr-agent-state (managed)  │
 │  - pi-until                     │  - role-guard (worker rules)    │
-│  - rpiv-ask-user-question       │                                 │
-│  - pi-web-access                │ Ends every turn with compact    │
-│  - role-guard (orch rules)      │ WORKER RESULT block             │
+│  - rpiv-ask-user-question       │  - pi-agent-browser-native      │
+│  - pi-web-access                │                                 │
+│  - role-guard (orch rules)      │ Ends every turn with compact    │
+│                                 │ WORKER RESULT block             │
 └─────────────────────────────────┴─────────────────────────────────┘
 ```
 
@@ -79,6 +83,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 | [`files/orchestrator/APPEND_SYSTEM.md`](./files/orchestrator/APPEND_SYSTEM.md) | `~/.pi-orchestrator/APPEND_SYSTEM.md` | Specialized OpenSpec orchestrator role prompt |
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
+| [`files/extensions/confirm-destructive.ts`](./files/extensions/confirm-destructive.ts) | `~/.pi/agent/extensions/confirm-destructive.ts` | Prompts `y/n` before irreversible shell commands in general `pi` |
 
 ---
 
@@ -91,7 +96,7 @@ cloned it elsewhere.
 REPO="$HOME/pi-coding-agent/setups/herdr-multiplexer"
 ```
 
-### Step 1: Install prerequisites (`jq`, `openspec`)
+### Step 1: Install prerequisites (`jq`, `openspec`, `agent-browser`)
 
 ```bash
 apt update && apt install -y jq
@@ -100,7 +105,17 @@ jq --version
 # Install OpenSpec CLI if not already installed
 command -v openspec || npm install -g @fission-ai/openspec
 openspec --version
+
+# Install headless agent-browser + Chrome for Testing (for frontend-visual-loop)
+npm install -g agent-browser
+agent-browser install --with-deps
+agent-browser --version
 ```
+
+> **Debian `root` note:** Chrome for Testing may refuse to launch as `root` without
+> `--no-sandbox`. If `agent-browser` fails to launch on `root`, export
+> `AGENT_BROWSER_ARGS="--no-sandbox"` in `~/.bashrc` until you migrate to a dedicated non-root
+> `agent` user.
 
 ### Step 2: Install `pi-orch` and `herdr-worker` wrappers
 
@@ -151,19 +166,24 @@ PI_CODING_AGENT_DIR="$HOME/.pi-worker"       herdr integration install pi
 ls -la ~/.pi-orchestrator/extensions/herdr-agent-state.ts ~/.pi-worker/extensions/herdr-agent-state.ts
 ```
 
-### Step 5: Link role prompts (`APPEND_SYSTEM.md`) and `role-guard.ts`
+### Step 5: Link role prompts (`APPEND_SYSTEM.md`) and guard extensions
 
 Notice `role-guard.ts` is linked into `~/.pi-orchestrator` and `~/.pi-worker` — **not** into
-`~/.pi/agent` (plain `pi` stays completely unrestricted):
+`~/.pi/agent`. Instead, `~/.pi/agent` gets `confirm-destructive.ts` so general `pi` stays
+unrestricted while still asking `y/n` before irreversible commands on `root`:
 
 ```bash
 # Role prompts
 ln -sf "$REPO/files/orchestrator/APPEND_SYSTEM.md" ~/.pi-orchestrator/APPEND_SYSTEM.md
 ln -sf "$REPO/files/worker/APPEND_SYSTEM.md"       ~/.pi-worker/APPEND_SYSTEM.md
 
-# Path-aware role guard extension
+# Path-aware role guard extension (orchestrator + worker)
 ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-orchestrator/extensions/role-guard.ts
 ln -sf "$REPO/files/extensions/role-guard.ts" ~/.pi-worker/extensions/role-guard.ts
+
+# Destructive-command confirmation guard (general `pi`)
+mkdir -p ~/.pi/agent/extensions
+ln -sf "$REPO/files/extensions/confirm-destructive.ts" ~/.pi/agent/extensions/confirm-destructive.ts
 ```
 
 ### Step 6: Configure `settings.json` for each role
@@ -197,18 +217,24 @@ Gemini 4 Neon / `qwen4-max` split.)*
 
 ### Step 7: Install extensions per profile
 
-Install general tools in `~/.pi/agent` (if not already present) and orchestrator tools in
-`~/.pi-orchestrator`:
+Install general tools in `~/.pi/agent`, orchestrator tools in `~/.pi-orchestrator`, and
+`pi-agent-browser-native` in `~/.pi-worker` (one tool, `agent_browser`, so full-stack
+monorepos like `deepGM-TRPG` can move between backend and frontend without respawning):
 
 ```bash
-# General `pi` (optional: keep parity with your single-agent setup)
+# General `pi` (`~/.pi/agent`)
+pi install git:github.com/joelhooks/pi-until@main
 pi install npm:@juicesharp/rpiv-ask-user-question
 pi install npm:pi-web-access
+pi install npm:pi-agent-browser-native
 
-# Orchestrator (`pi-orch`)
+# Orchestrator (`pi-orch` -> `~/.pi-orchestrator`)
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install git:github.com/joelhooks/pi-until@main
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:@juicesharp/rpiv-ask-user-question
 PI_CODING_AGENT_DIR="$HOME/.pi-orchestrator" pi install npm:pi-web-access
+
+# Worker (`~/.pi-worker`)
+PI_CODING_AGENT_DIR="$HOME/.pi-worker" pi install npm:pi-agent-browser-native
 ```
 
 Do **not** install `pi-until` or `rpiv-ask-user-question` in `~/.pi-worker`.
@@ -269,6 +295,7 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 | `pi-orch` gets blocked editing an OpenSpec file | Path normalization mismatch or file is outside `openspec/` and not `.md` | Check the exact path shown in the block reason; `role-guard.ts` allows `openspec/**` and `*.md`. |
 | `role-guard.ts` blocks the wrong role | `PI_CODING_AGENT_DIR` does not end with `pi-orchestrator` or `pi-worker` | Launch via `pi-orch` / `herdr-worker spawn`, or set `PI_ROLE=orchestrator\|worker` explicitly. |
 | Agent name collision across two projects | Manually passed `--name worker` in two workspaces | Omit `--name` so `herdr-worker spawn` generates a pane-unique name (`w-<pane_id>`). |
+| `agent-browser` fails to launch Chrome as `root` | Chrome refuses sandbox under `root` | Set `export AGENT_BROWSER_ARGS="--no-sandbox"` in `~/.bashrc` (or migrate to a dedicated non-root `agent` user). |
 
 ---
 
@@ -277,7 +304,8 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 - **Model split:** Set `~/.pi-orchestrator/settings.json` to Gemini 4 Neon while keeping
   `~/.pi-worker/settings.json` on `qwen4-max`.
 - **Multiple parallel workers:** Add a `--worktree` flag to `herdr-worker spawn` wrapping
-  `herdr worktree create` and switch to `/tmp/herdr-runs/<id>/report.md` hand-off files.
-- **Frontend visual loop on worker:** Add `agent-browser` + `pi-agent-browser-native` to
-  `~/.pi-worker` (and headed Chrome + noVNC under a dedicated non-root `agent` user from
-  [`RESEARCH-headless-web-auth.md`](./RESEARCH-headless-web-auth.md)).
+  `herdr worktree create` and switch to `/tmp/herdr-runs/<id>/report.md` hand-off files (plus
+  specialized worker profiles if you want backend-only vs. frontend workers).
+- **Headed Chrome + noVNC web auth stack:** Move `~/.pi/*` off `root` to a dedicated `agent`
+  user and add persistent headed Chrome + `x11vnc`/`noVNC` for cookie-walled / logged-in sites
+  from [`RESEARCH-headless-web-auth.md`](./RESEARCH-headless-web-auth.md).
