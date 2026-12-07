@@ -91,12 +91,15 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 
 ## 2. Step-by-Step Setup Guide (Run on `minecraft-wino`)
 
-Assume this repo is cloned at `~/pi-coding-agent` on `minecraft-wino`. Adjust `REPO` if you
-cloned it elsewhere.
+Assume this repo is cloned at `~/pi-coding-agent` on `minecraft-wino`.
 
 ```bash
 REPO="$HOME/pi-coding-agent/setups/herdr-multiplexer"
+REPO_ROOT="$(cd "$REPO/../.." && pwd)"   # repo root, derived from REPO
 ```
+
+All later steps use `$REPO` (this setup dir) and `$REPO_ROOT` (the repo root). If you
+cloned the repo elsewhere, change only the `REPO` line.
 
 ### Step 1: Install prerequisites (`jq`, `openspec`, `agent-browser`)
 
@@ -137,20 +140,22 @@ skills. Assemble the `herdr-multiplexer` skill bundle (all 7 shared skills) usin
 [`install-skills.sh`](../../personal-skills/install-skills.sh) script:
 
 ```bash
-ln -sf "$HOME/pi-coding-agent/setups/pi-single-agent/AGENTS.md" ~/.pi/agent/AGENTS.md
+mkdir -p ~/.pi/agent
+ln -sfn "$REPO_ROOT/setups/pi-single-agent/AGENTS.md" ~/.pi/agent/AGENTS.md
 
-chmod +x "$HOME/pi-coding-agent/personal-skills/install-skills.sh"
-"$HOME/pi-coding-agent/personal-skills/install-skills.sh" herdr-multiplexer --clean
+chmod +x "$REPO_ROOT/personal-skills/install-skills.sh"
+"$REPO_ROOT/personal-skills/install-skills.sh" herdr-multiplexer --clean
 ```
 
 ### Step 4: Create `~/.pi-orchestrator` and `~/.pi-worker`
 
-Share credentials, constitution, and skills via symlinks to `~/.pi/agent`:
+Share credentials, constitution, and skills via symlinks to `~/.pi/agent`. Run plain `pi`
+and log in once first, so `~/.pi/agent/auth.json` exists:
 
 ```bash
 for dir in ~/.pi-orchestrator ~/.pi-worker; do
   mkdir -p "$dir/extensions"
-  ln -sf ~/.pi/agent/auth.json "$dir/auth.json"
+  [ -f ~/.pi/agent/auth.json ] && ln -sf ~/.pi/agent/auth.json "$dir/auth.json"
   [ -f ~/.pi/agent/models.json ] && ln -sf ~/.pi/agent/models.json "$dir/models.json"
   ln -sf ~/.pi/agent/AGENTS.md "$dir/AGENTS.md"
   ln -sfn ~/.pi/agent/skills   "$dir/skills"
