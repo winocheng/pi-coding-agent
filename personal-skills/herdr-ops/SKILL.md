@@ -25,19 +25,21 @@ tools. Drive Herdr through the `herdr` CLI with `bash`.
 
 ### 1. Spin up an orchestrator (`pi-orch`) for a project
 
-Use this when the user asks to start a project session or open an orchestrator in another
-directory:
+Use the bundled helper script `scripts/launch-orch.sh` (relative to this skill directory)
+whenever the user asks to start a project session or open an orchestrator in another directory:
 
 ```bash
-created=$(herdr workspace create --cwd "/workspace/project-name" --label "project-name" --no-focus)
-pane_id=$(printf '%s' "$created" | jq -r '.result.root_pane.pane_id')
-
-herdr agent start "orch-project-name" --kind pi --pane "$pane_id" -- \
-  --agent-dir "$HOME/.pi-orchestrator"
+scripts/launch-orch.sh "/workspace/project-name"
+# Optional overrides:
+# scripts/launch-orch.sh "/workspace/project-name" --name orch-proj --label proj --model <model>
 ```
 
-Verify startup by checking the returned status. If `agent start` returns `agent_not_ready`,
-inspect the pane with `herdr agent read "$pane_id"` before retrying.
+It validates the project directory and `~/.pi-orchestrator`, creates the workspace with
+`--no-focus`, builds a valid server-unique agent name (`orch-<slug>`), starts `pi`, and prints
+JSON `{name, pane_id, workspace_id, cwd, agent_dir}`.
+
+If `launch-orch.sh` fails with `agent_not_ready`, the new pane stays open for inspection —
+check it with `herdr agent read "$pane_id"` before retrying.
 
 ### 2. Inspect running workspaces, panes, and agents
 
