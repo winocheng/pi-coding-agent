@@ -1,8 +1,9 @@
 # Design & Setup Runbook: 3-Profile OpenSpec Orchestrator + Worker (v1)
 
-**Status:** Draft design and setup runbook (not yet executed on the target server).
-Once you run and verify these steps on the target machine, promote the verified steps and
-outputs into [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md).
+**Status:** Steps 1–7 executed and verified on the target (`minecraft-wino`) on 2026-12-07.
+Verified outputs and the herdr 0.9.5 schema fixes are recorded in
+[`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) (sections 4–11). Interactive smoke tests
+(step 8.4–8.5) and System One endpoint activation remain pending.
 
 ---
 
@@ -198,8 +199,10 @@ ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi-worker/extensions/b
 Configure the System One endpoint in `~/.bashrc` (never commit keys into this repo):
 
 ```bash
-# QwenCloud Coding Plan or DashScope Singapore endpoint (verify which host serves decision-model on your key)
-export SYSTEMONE_BASE_URL="https://token-plan.maas.qwencloudapi.com/compatible-mode/v1"
+# Verified 2026-12-07: the legacy Singapore Token Plan gateway serves /systemone with the
+# sk-sp- plan key. The new token-plan.maas.qwencloudapi.com gateway 404s on /systemone.
+# Regional PAYG hosts (ap-southeast-1.maas.qwencloudapi.com) need a separate sk-ws- key.
+export SYSTEMONE_BASE_URL="https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
 export SYSTEMONE_API_KEY="<your-key>"        # falls back to DASHSCOPE_API_KEY if unset
 export SYSTEMONE_MODEL="decision-model"
 # Optional thresholds (0..4 scale):
@@ -310,9 +313,9 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `herdr-worker spawn` always splits `right` even in portrait | `herdr pane get "$HERDR_PANE_ID"` uses different JSON keys than `cols`/`rows`/`width`/`height`, so `detect_direction` fell back to `120x40` | Run `herdr pane get "$HERDR_PANE_ID" \| jq .`, check the real dimension keys, and update `detect_direction()` in [`files/bin/herdr-worker`](./files/bin/herdr-worker). Use `--direction down` as an immediate override. |
+| `herdr-worker spawn` always splits `right` even in portrait | On herdr 0.9.5, `herdr pane get` exposes no dimension fields, so `detect_direction` fell back to `120x40` | **Fixed 2026-12-07:** `detect_direction()` now reads `result.snapshot.layouts[].panes[].rect.{width,height}` from `herdr api snapshot`. Use `--direction down` as an immediate override. |
 | `herdr agent start` fails with `agent_not_ready` | Worker hit a project-trust dialog or login prompt on startup | Inspect with `herdr agent read <pane_id>`. Confirm `~/.pi-worker/auth.json` symlink is valid and `"defaultProjectTrust": "always"` is set in `~/.pi-worker/settings.json`. |
-| `pi-until` wakes immediately before the worker starts | `completion_seq` was not captured *before* `herdr agent prompt`, or `herdr agent get` JSON field path differs | Run `herdr agent get <name> \| jq .` to confirm where `status` and `completion_seq` sit in the JSON, and adjust `cmd_seq` / `cmd_watch_cmd` in `herdr-worker`. |
+| `pi-until` wakes immediately before the worker starts | `prev_seq` was not captured *before* `herdr agent prompt`, or the seq key changed | **Fixed 2026-12-07:** herdr 0.9.5 uses `result.agent.agent_status` and `result.agent.state_change_seq` (not `status`/`completion_seq`); `cmd_seq`/`cmd_watch_cmd` read these keys. Note `state_change_seq` advances on every state change, so capture `prev_seq` right before prompting and re-arm on stale wakes. |
 | `pi-until` never wakes after the worker finishes | `herdr-agent-state.ts` was not installed in `~/.pi-worker/extensions/` | Run `PI_CODING_AGENT_DIR="$HOME/.pi-worker" herdr integration install pi` and restart the worker. |
 | Orchestrator gets truncated worker output from `herdr agent read` | Verbose output pushed the `WORKER RESULT` block past the last 100 lines | Increase `--lines 200` on `herdr agent read`. If long outputs become frequent, upgrade to a `/tmp/herdr-runs/<id>/report.md` hand-off file. |
 | `pi-orch` gets blocked editing an OpenSpec file | Path normalization mismatch or file is outside `openspec/` and not `.md` | Check the exact path shown in the block reason; `role-guard.ts` allows `openspec/**` and `*.md`. |

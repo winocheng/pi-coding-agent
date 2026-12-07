@@ -29,14 +29,28 @@ detect_direction() {
   local cols="" rows="" pane_json=""
 
   if [[ -n "$pane_id" ]]; then
-    pane_json="$(herdr pane get "$pane_id" 2>/dev/null || true)"
-    if [[ -n "$pane_json" ]]; then
-      cols="$(printf '%s' "$pane_json" | jq -r '
-        .result.pane.cols // .result.pane.width // .result.cols // .result.width // empty
-      ' 2>/dev/null || true)"
-      rows="$(printf '%s' "$pane_json" | jq -r '
-        .result.pane.rows // .result.pane.height // .result.rows // .result.height // empty
-      ' 2>/dev/null || true)"
+    # herdr 0.9.5: `pane get`/`pane list` expose no dimensions. The live API
+    # snapshot carries per-pane rects under layouts[].panes[].rect.
+    local rect
+    rect="$(herdr api snapshot 2>/dev/null | jq -r --arg id "$pane_id" '
+      [.result.snapshot.layouts[]?.panes[]? | select(.pane_id == $id) | .rect][0]
+      | if . then "\(.width) \(.height)" else empty end
+    ' 2>/dev/null || true)"
+    if [[ "$rect" =~ ^([0-9]+)\ ([0-9]+)$ ]]; then
+      cols="${BASH_REMATCH[1]}"
+      rows="${BASH_REMATCH[2]}"
+    fi
+    # Older/newer builds may expose dimensions directly on `pane get`.
+    if [[ -z "$cols" || -z "$rows" ]]; then
+      pane_json="$(herdr pane get "$pane_id" 2>/dev/null || true)"
+      if [[ -n "$pane_json" ]]; then
+        cols="$(printf '%s' "$pane_json" | jq -r '
+          .result.pane.cols // .result.pane.width // .result.cols // .result.width // empty
+        ' 2>/dev/null || true)"
+        rows="$(printf '%s' "$pane_json" | jq -r '
+          .result.pane.rows // .result.pane.height // .result.rows // .result.height // empty
+        ' 2>/dev/null || true)"
+      fi
     fi
   fi
 
@@ -118,7 +132,7 @@ cmd_seq() {
   local info
   info="$(herdr agent get "$target")"
   printf '%s' "$info" | jq -r '
-    (.result.agent.completion_seq // .result.completion_seq // 0) | tostring
+    (.result.agent.state_change_seq // .result.agent.completion_seq // .result.completion_seq // 0) | tostring
   '
 }
 
@@ -129,7 +143,7 @@ cmd_watch_cmd() {
   # Prints a single shell command for pi-until:
   # Exits 0 when the worker finishes a new turn, enters blocked state, or exits.
   cat <<EOF
-info=\$(herdr agent get '$target' 2>/dev/null) || exit 0; status=\$(printf '%s' "\$info" | jq -r '.result.agent.status // .result.status // "unknown"'); seq=\$(printf '%s' "\$info" | jq -r '(.result.agent.completion_seq // .result.completion_seq // 0) | tostring'); [ "\$status" = "blocked" ] && exit 0; { [ "\$status" = "idle" ] || [ "\$status" = "done" ]; } && [ "\$seq" != "$prev_seq" ] && [ "\$seq" != "0" ] && exit 0; exit 1
+info=\$(herdr agent get '$target' 2>/dev/null) || exit 0; status=\$(printf '%s' "\$info" | jq -r '.result.agent.agent_status // .result.agent.status // .result.status // "unknown"'); seq=\$(printf '%s' "\$info" | jq -r '(.result.agent.state_change_seq // .result.agent.completion_seq // .result.completion_seq // 0) | tostring'); [ "\$status" = "blocked" ] && exit 0; { [ "\$status" = "idle" ] || [ "\$status" = "done" ]; } && [ "\$seq" != "$prev_seq" ] && [ "\$seq" != "0" ] && exit 0; exit 1
 EOF
 }
 
