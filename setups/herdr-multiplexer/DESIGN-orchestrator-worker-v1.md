@@ -1,9 +1,9 @@
 # Design & Setup Runbook: 3-Profile OpenSpec Orchestrator + Worker (v1)
 
-**Status:** Steps 1–7 executed and verified on the target (`minecraft-wino`) on 2026-12-07.
-Verified outputs and the herdr 0.9.5 schema fixes are recorded in
-[`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) (sections 4–11). Interactive smoke tests
-(step 8.4–8.5) and System One endpoint activation remain pending.
+**Status:** Steps 1–8 executed and verified on the target (`minecraft-wino`) on 2026-12-07,
+including the interactive spawn and escalation smoke tests. Verified outputs, fixes, and
+operational findings are recorded in [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md)
+(sections 4–11).
 
 ---
 
@@ -321,7 +321,10 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 | `pi-orch` gets blocked editing an OpenSpec file | Path normalization mismatch or file is outside `openspec/` and not `.md` | Check the exact path shown in the block reason; `role-guard.ts` allows `openspec/**` and `*.md`. |
 | `role-guard.ts` blocks the wrong role | `PI_CODING_AGENT_DIR` does not end with `pi-orchestrator` or `pi-worker` | Launch via `pi-orch` / `herdr-worker spawn`, or set `PI_ROLE=orchestrator\|worker` explicitly. |
 | Agent name collision across two projects | Manually passed `--name worker` in two workspaces | Omit `--name` so `herdr-worker spawn` generates a pane-unique name (`w-<pane_id>`). |
-| `agent-browser` fails to launch Chrome as `root` | Chrome refuses sandbox under `root` | Set `export AGENT_BROWSER_ARGS="--no-sandbox"` in `~/.bashrc` (or migrate to a dedicated non-root `agent` user). |
+| `agent-browser` fails to launch Chrome as `root` | Chrome refuses sandbox under `root` | Set `export AGENT_BROWSER_ARGS="--no-sandbox"` in `~/.bashrc` (or migrate to a dedicated non-root `agent` user). Not needed with agent-browser 0.45.0 (verified 2026-12-07). |
+| Supervisor watch never fires while the orchestrator shows a confirm/question dialog | pi's `ctx.ui.confirm` / `ask_user_question` dialogs keep herdr `agent_status: working`; `watch-cmd` only wakes on idle/done/blocked | The human in the orchestrator pane answers the dialog directly. In CLI-driven supervision, read the pane (`herdr agent read <name> --source visible`) and answer with `herdr agent send-keys`. |
+| Orchestrator gets a confirm dialog on every seq capture | `echo "$prev_seq" > /tmp/prev_seq.txt` writes outside cwd; System One flags `outside_workspace` | Keep the baseline in a shell variable or a file inside the workspace. |
+| `herdr agent wait` blocks after the agent finished | Observed twice on herdr 0.9.5 with pi panes (2026-12-07) | Prefer `pi-until` watches or single `herdr agent get` state checks. `herdr agent read` also refuses history while working (`agent_not_idle`); use `--source visible`. |
 
 ---
 

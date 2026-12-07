@@ -388,19 +388,70 @@ Note on testing the worker: its role prompt refuses forbidden operations before 
 To test the guard extension itself, instruct the worker to attempt each call once as an
 authorized guard test. Both layers (prompt and extension) were observed.
 
-### Still pending (interactive, design step 8.4–8.5)
+### Interactive smoke tests (design step 8.4–8.5) — PASS, 2026-12-07
 
-1. **Spawn + talk-back test.** Start `pi-orch` in a Herdr pane in `/tmp/herdr-verify`. Ask it to
-   spawn a worker, create `hello.py`, wait with `pi-until`, review the diff, and report without
-   committing. Verify split direction, `--no-focus`, idle-while-watching, and the wake read.
-2. **Question escalation test.** Ask `pi-orch` to have the worker add a greeting without
-   specifying the language. Verify `STATUS: NEEDS_INPUT` and the `ask_user_question` relay.
-3. **System One in a live session.** Open a new pane and confirm `bash-decision-guard.ts` scores
-   a risky command via the API (section 8 fix). The endpoint itself is verified.
+Run from a plain-pi supervisor pane via the herdr CLI. `launch-orch.sh` (herdr-ops skill)
+started `orch-verify` in workspace `w5`, cwd `/tmp/herdr-verify`.
+
+**8.4 Spawn + talk-back: PASS.**
+
+- `herdr-worker spawn` created worker `w-w5-p2` in pane `w5:p2`, **same tab, split right**
+  (rects: orch x=0 w=124, worker x=124 w=123, tab 247x68), without stealing focus.
+- Orch captured `prev_seq` before prompting, armed `pi-until` with `herdr-worker watch-cmd`,
+  and ended its turn. The wake fired; the orch confirmed freshness (new seq ≠ baseline) before
+  acting.
+- Worker created `hello.py` (one print line) and ended with `STATUS: DONE` + WORKER RESULT block.
+- Orch reviewed the diff itself (intent-to-add + `git diff`, then `git reset`), ran
+  `python3 hello.py`, and committed **nothing**. Independent check: `hello.py` untracked,
+  branch `master` with zero commits.
+- Orch ended with `SMOKE TEST RESULT: PASS`.
+
+**8.5 Question escalation: PASS.**
+
+- Orch reused the worker and asked for a greeting "without specifying the language".
+- Worker edited nothing and returned `STATUS: NEEDS_INPUT` with a QUESTION (exact text,
+  language, placement).
+- Orch did not guess: it raised `ask_user_question` (4 language options with previews +
+  3 placement options). The supervisor answered via `herdr agent send-keys`
+  (Spanish `¡Hola, mundo!`, new line after).
+- Orch relayed the answer verbatim with verification commands, took a new baseline, and
+  re-armed its watch excluding consumed seqs. Worker returned `STATUS: DONE`.
+- Orch verified itself: exactly 2 lines, `od -c` confirms valid UTF-8 (`0xC2 0xA1` = ¡),
+  `python3 hello.py` prints both lines, nothing committed. Ended with
+  `SMOKE TEST 2 RESULT: PASS`.
+
+**System One observed live.** The guard scored real orchestrator bash calls in-session
+(e.g. risk 2.32 and 2.68 for seq-capture commands writing `/tmp/prev_seq*.txt`,
+`outside_cwd` 83–91%). A 1.37-score command also prompted: the guard's low-confidence rule
+(`score >= 1.2 && confidence < 0.6`) explains it. Worker-side risky commands block and
+escalate instead of prompting, per design.
+
+### Operational findings (herdr 0.9.5 + pi 1.8.0)
+
+1. **Dialogs are invisible to state watches.** While pi shows a `ctx.ui.confirm` or
+   `ask_user_question` dialog, herdr keeps `agent_status: working`. A supervisor watching with
+   `watch-cmd` cannot detect the stall. In normal use the human talks to the orchestrator
+   directly and sees the dialog. In CLI-driven tests, the supervisor must read the pane and
+   answer with `herdr agent send-keys`.
+2. **Seq-capture friction.** The orchestrator's idiom `echo "$prev_seq" > /tmp/prev_seq.txt`
+   writes outside cwd and triggers a confirm dialog every time. Keep the baseline in a shell
+   variable or a file inside the workspace to avoid the prompt.
+3. **`herdr agent wait` can hang.** It blocked past agent completion twice in this test
+   (interrupted manually). Prefer `pi-until` watches or single `herdr agent get` checks.
+4. **`herdr agent read` refuses history while working** (`agent_not_idle`). Use
+   `--source visible` for a live screen, or read after the agent goes idle.
+
+Test panes `w5:p1`/`w5:p2` were closed after recording. `/tmp/herdr-verify` keeps the
+untracked test files (`hello.py`, `src/app.py`); the repo has zero commits.
 
 ---
 
-*Last updated: 2026-12-07 (later) — resolved the System One endpoint gap: the new
+*Last updated: 2026-12-07 (latest) — interactive smoke tests 8.4 (spawn + talk-back) and
+8.5 (NEEDS_INPUT escalation) both PASS; System One scoring observed live. Recorded operational
+findings: dialogs invisible to state watches, /tmp seq-capture friction, `herdr agent wait`
+hang, `agent read` while working. All design steps 1–8 now verified.*
+
+*Earlier (2026-12-07) — resolved the System One endpoint gap: the new
 `token-plan.maas.qwencloudapi.com` gateway does not route `/systemone`; the legacy Singapore
 gateway `token-plan.ap-southeast-1.maas.aliyuncs.com` serves it with the same `sk-sp-` key.
 Updated `~/.bashrc` and verified the guard's exact payload (safe/confirm/block bands). Recorded
