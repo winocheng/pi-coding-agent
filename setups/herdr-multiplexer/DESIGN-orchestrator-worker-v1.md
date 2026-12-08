@@ -365,6 +365,18 @@ Run these follow-up checks on the target machine after pulling the latest guard/
 
 ## 4. Planned v2 Upgrades (Keep Out of v1)
 
+- **Turn-signal Pi extension (`turn-signal.ts`, no upstream forks):** If stale
+  `state_change_seq` wakes, truncated `herdr agent read --lines 100` outputs, or invisible
+  `ctx.ui.confirm`/`ask_user_question` dialogs become annoying in daily use, add a small
+  (~60–80 line) Pi extension instead of forking Herdr, `herdr-agent-state.ts`, or
+  `rpiv-ask-user-question`:
+  - Hook `agent_end` on `~/.pi-worker` to atomically write `{ turn, status, lastMessage }` to
+    `/tmp/herdr-turns/<pane_id>.json` (or `herdr pane report-metadata`) so `pi-until` watches
+    exact turn completion and reads the full untruncated reply.
+  - Emit a `waiting_dialog` flag before `ctx.ui.confirm` / `ask_user_question` if an outer
+    supervisor ever needs to detect stalled dialogs.
+  - Upstream Herdr binary quirks (`herdr agent wait` hangs, `herdr agent read` requiring
+    `--source visible` while working) stay avoided by policy — no binary fork needed.
 - **Docker Sandboxes:** Run worker agents inside [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
   for true OS-level isolation, then relax or unlink `bash-decision-guard.ts` on the worker
   while keeping `role-guard.ts`.
