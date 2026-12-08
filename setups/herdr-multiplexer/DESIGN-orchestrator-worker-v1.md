@@ -349,6 +349,12 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       **Done 2026-12-08: curl-impersonate v2.4.2 installed; `fetchContent.curl` set to the
       chrome152 wrapper (absolute path); Chrome TLS/HTTP2 fingerprint verified via
       tls.peet.ws echo (CONFIGURATION_GUIDE.md §12).**
+- [ ] **Trial Herdr UI / git review panel (`~/.config/herdr/config.toml`):** dump defaults with
+      `herdr --default-config > ~/.config/herdr/config.toml`, add a `lazygit` `type = "popup"`
+      keybinding (`80%` × `80%`) as the zero-risk fallback, and trial pinned
+      `herdr plugin install ChmaraX/herdr-gitview --ref v0.7.0` (`chmarax.gitview.toggle` for a
+      collapsible right-side git tree + diff sidebar) — verify how `herdr-worker spawn` splits
+      when the sidebar is open.
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
       `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.
