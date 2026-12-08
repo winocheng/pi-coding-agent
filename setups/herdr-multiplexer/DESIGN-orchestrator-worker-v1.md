@@ -344,8 +344,11 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       **Done 2026-12-08: both roles `qwen-token-plan-individual/qwen4-max` (cheaper than
       qwen3.8-max); verified in the worker footer. Orchestrator moves to Gemini 4 Neon once
       credentials are configured.**
-- [ ] **Optional web-fetch tuning:** Exa API key is already configured for `pi-web-access`;
+- [x] **Optional web-fetch tuning:** Exa API key is already configured for `pi-web-access`;
       optionally enable `fetchContent.curl` in `web-search.json` if plain fetches hit bot walls.
+      **Done 2026-12-08: curl-impersonate v2.4.2 installed; `fetchContent.curl` set to the
+      chrome152 wrapper (absolute path); Chrome TLS/HTTP2 fingerprint verified via
+      tls.peet.ws echo (CONFIGURATION_GUIDE.md §12).**
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
       `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.

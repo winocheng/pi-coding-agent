@@ -593,17 +593,45 @@ Observed in the worker's output and independently checked:
   `shot-before-click.png` (empty list), `shot-after-click.png` (Item 1, Item 2) — layout clean.
 - Browser sessions closed after verification; clean `WORKER RESULT` block; no git commands.
 
+### Optional `fetchContent.curl`: configured and verified (2026-12-08)
+
+Installed curl-impersonate **v2.4.2** (prebuilt `x86_64-linux-gnu` tarball, sha256 verified
+against the GitHub release digest) into `~/.local/lib/curl-impersonate/`. Created
+`~/.pi/agent/web-search.json`:
+
+```json
+{
+  "fetchContent": {
+    "curl": "/root/.local/lib/curl-impersonate/curl_chrome152"
+  }
+}
+```
+
+Use the **absolute path**: the wrapper scripts resolve the binary via `${0%/*}`, so a PATH
+symlink would break them. No PATH or `.bashrc` change was needed.
+
+Verified end-to-end with `fetch_content` (raw) against `https://tls.peet.ws/api/all`: the
+echoed client shows Chrome 152's UA and `sec-ch-ua`, BoringSSL GREASE, X25519MLKEM768, ECH,
+the Chrome Akamai HTTP/2 fingerprint (`1:65536;2:0;4:6291456;6:262144|15663105|0|m,a,s,p`),
+and JA3 `2df67e45af24dae6f737e4ad3d6c298a`. The extension picked up the config without a
+restart. Direct page fetches now present a real browser TLS/HTTP2 fingerprint; SSRF, domain
+policy, redirect checks, and size limits stay enforced by the extension.
+
 ### Remaining Step 9 items
 
 - Full OpenSpec greenfield slice: **deferred to the owner's manual run**; recording format to
   be decided afterwards.
 - Portrait auto-detect from a real phone viewport: pending (logic + down-split verified).
-- Optional `fetchContent.curl` tuning: not configured; no `web-search.json` present.
+- Optional `fetchContent.curl` tuning: **done** (see above).
 - Gemini 4 Neon model for the orchestrator: pending credentials.
 
 ---
 
-*Last updated: 2026-12-08 (later) — model split configured (both roles qwen4-max, verified
+*Last updated: 2026-12-08 (latest) — configured `fetchContent.curl` with curl-impersonate
+v2.4.2 (chrome152 wrapper, absolute path); verified via TLS-fingerprint echo that direct
+fetches now present Chrome's TLS/HTTP2 fingerprint.*
+
+*Earlier (2026-12-08) — model split configured (both roles qwen4-max, verified
 live); worker UI-loop test PASS on an HTML fixture (screenshots + console capture + asserted
 click behavior, visually reviewed). OpenSpec slice deferred to the owner's manual run.*
 
