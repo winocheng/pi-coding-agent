@@ -4,11 +4,16 @@ Standing rules for every session. Procedures live in the named skills; this file
 
 ## Web research first
 
-- For libraries, frameworks, setup guides, versions, APIs, error messages, or "how do people
-  do X" questions: run `web_search` as the FIRST step, before answering from memory or digging
-  through files. Prefer official docs and recent community guidance.
-- Exception: questions about the current project's own code, config, or recorded state — read
-  local files first; search only for external facts they reference.
+- Treat your knowledge cutoff as a blind spot, not ground truth. Never claim a model,
+  version, tool, or feature is fictional, unreleased, or unsupported without running
+  `web_search` first.
+- For model names, product releases, libraries, frameworks, setup guides, versions, APIs,
+  error messages, or "how do people do X" questions: run `web_search` as the FIRST step,
+  before answering from memory, pushing back on the user, or digging through local files.
+  Prefer official docs and recent community guidance.
+- Exception: questions strictly about the current project's own code, config, or recorded
+  state — read local files first, but still `web_search` any external model, package, or
+  API name mentioned in the prompt before acting on it.
 - A search snippet is a lead, not a fact. Fetch the page before relying on it. State plainly
   what could not be verified.
 
