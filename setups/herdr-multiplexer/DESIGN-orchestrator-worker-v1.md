@@ -332,12 +332,18 @@ Run these follow-up checks on the target machine after pulling the latest guard/
 - [ ] **Run one full OpenSpec greenfield slice on a real project:** exercise
       `/opsx-propose` → `/opsx-apply` (one numbered task delegated to `~/.pi-worker`) →
       `code-review` → `/opsx-archive` with same-commit umbrella roadmap bookkeeping.
-- [ ] **Verify worker UI loop (`agent_browser` + `frontend-visual-loop`):** delegate one
+      *(Deferred 2026-12-08: owner will run it manually first; recording format TBD.)*
+- [x] **Verify worker UI loop (`agent_browser` + `frontend-visual-loop`):** delegate one
       frontend task to `~/.pi-worker` and confirm it captures screenshots + console errors via
       `agent_browser` and reports observed results cleanly.
-- [ ] **Configure per-role model split:** set explicit `defaultProvider` / `defaultModel` in
+      **Done 2026-12-08: PASS on an HTML fixture — screenshots + console capture + asserted
+      click behavior, clean WORKER RESULT (CONFIGURATION_GUIDE.md §12).**
+- [x] **Configure per-role model split:** set explicit `defaultProvider` / `defaultModel` in
       `~/.pi-orchestrator/settings.json` and `~/.pi-worker/settings.json` instead of inheriting
       `~/.pi/agent`'s default model.
+      **Done 2026-12-08: both roles `qwen-token-plan-individual/qwen4-max` (cheaper than
+      qwen3.8-max); verified in the worker footer. Orchestrator moves to Gemini 4 Neon once
+      credentials are configured.**
 - [ ] **Optional web-fetch tuning:** Exa API key is already configured for `pi-web-access`;
       optionally enable `fetchContent.curl` in `web-search.json` if plain fetches hit bot walls.
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether

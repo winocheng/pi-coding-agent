@@ -568,17 +568,46 @@ After pulling the ALLOW/WARN/CONFIRM guard rewrite (`d2e782e`) and the Step 9 ch
 `POST https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` still returns 404
 (2026-12-08). Keep `SYSTEMONE_BASE_URL` on the legacy Singapore host. Re-check periodically.
 
-### Remaining Step 9 items (pending decisions)
+### Per-role model split: configured (2026-12-08)
 
-- Full OpenSpec greenfield slice: needs a real project. `/workspace/deepGM-TRPG` does not
-  exist on this machine.
-- Worker UI loop (`agent_browser` + `frontend-visual-loop`): needs a frontend task/project.
-- Per-role model split: needs explicit `defaultProvider`/`defaultModel` choices per role.
+Both `~/.pi-orchestrator/settings.json` and `~/.pi-worker/settings.json` now set
+`"defaultProvider": "qwen-token-plan-individual"`, `"defaultModel": "qwen4-max"` (qwen4-max is
+cheaper than qwen3.8-max on this plan). Verified live: the spawned worker's footer shows
+`qwen4-max • high`. Gemini 4 Neon credentials are pending (owner configuring); revisit the
+orchestrator model then.
+
+### Worker UI loop: PASS (2026-12-08)
+
+Spawned worker `w-w8-p2` (qwen4-max) in `/tmp/ui-fixture` and delegated one frontend task:
+build `index.html` (title, add-item button, deliberate `console.error` on load), then verify
+per `frontend-visual-loop`.
+
+Observed in the worker's output and independently checked:
+
+- `agent_browser` batch flows: open `file://` URL → screenshot + console + errors; then
+  `--bail` batch: click `#add` twice, `wait --text`, `get count`, `eval` length assertions,
+  second screenshot + console + errors.
+- Console capture: exactly one error entry, `fixture: deliberate error`; no page exceptions.
+- Click behavior asserted (list count 1 then 2), not just claimed.
+- Screenshots exist and were visually reviewed by the supervisor:
+  `shot-before-click.png` (empty list), `shot-after-click.png` (Item 1, Item 2) — layout clean.
+- Browser sessions closed after verification; clean `WORKER RESULT` block; no git commands.
+
+### Remaining Step 9 items
+
+- Full OpenSpec greenfield slice: **deferred to the owner's manual run**; recording format to
+  be decided afterwards.
+- Portrait auto-detect from a real phone viewport: pending (logic + down-split verified).
 - Optional `fetchContent.curl` tuning: not configured; no `web-search.json` present.
+- Gemini 4 Neon model for the orchestrator: pending credentials.
 
 ---
 
-*Last updated: 2026-12-08 — Step 9 progress (section 12): reconfiguration audit (no changes
+*Last updated: 2026-12-08 (later) — model split configured (both roles qwen4-max, verified
+live); worker UI-loop test PASS on an HTML fixture (screenshots + console capture + asserted
+click behavior, visually reviewed). OpenSpec slice deferred to the owner's manual run.*
+
+*Earlier (2026-12-08) — Step 9 progress (section 12): reconfiguration audit (no changes
 needed; restart open panes), suite v2 45/45 after fixing the `dd if=` hard-block `\b` bug in
 both guard and suite, portrait split verified, new gateway still 404. OpenSpec slice, worker
 UI loop, and model split await decisions.*
