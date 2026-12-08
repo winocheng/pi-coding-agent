@@ -61,7 +61,7 @@ const HARD_BLOCK_RULES: Array<{ label: string; pattern: RegExp }> = [
 	},
 	{
 		label: "destructive disk/power command",
-		pattern: /(^|[;&|]\s*)(mkfs(\.[a-z0-9]+)?|dd\s+if=|shutdown|reboot|poweroff)\b/,
+		pattern: /(^|[;&|]\s*)(mkfs(\.[a-z0-9]+)?\b|dd\s+if=|(shutdown|reboot|poweroff)\b)/,
 	},
 ];
 

@@ -56,7 +56,7 @@ SAFE_SEGMENT_RE = re.compile(
 SAFE_ORCH_SEGMENT_RE = re.compile(r"^herdr\s+agent\s+prompt\b|^herdr-worker\s+spawn\b")
 HARD_BLOCK_RULES: list[tuple[str, re.Pattern[str]]] = [
     ("root filesystem deletion", re.compile(r"(^|[;&|]\s*)rm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+/(\s|$)")),
-    ("destructive disk/power command", re.compile(r"(^|[;&|]\s*)(mkfs(\.[a-z0-9]+)?|dd\s+if=|shutdown|reboot|poweroff)\b")),
+    ("destructive disk/power command", re.compile(r"(^|[;&|]\s*)(mkfs(\.[a-z0-9]+)?\b|dd\s+if=|(shutdown|reboot|poweroff)\b)")),
 ]
 
 

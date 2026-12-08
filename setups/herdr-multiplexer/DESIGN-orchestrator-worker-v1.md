@@ -314,16 +314,21 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 Run these follow-up checks on the target machine after pulling the latest guard/prompt updates
 (and restarting open `pi` panes so updated extensions load):
 
-- [ ] **Re-run the 45-case guard calibration suite (Layer 1 + Layer 2):**
+- [x] **Re-run the 45-case guard calibration suite (Layer 1 + Layer 2):**
       ```bash
       python3 "$REPO/files/bin/test-decision-guard.py" --dry-run   # Layer-1 parity check
       python3 "$REPO/files/bin/test-decision-guard.py"             # live WARN/CONFIRM calibration
       ```
       Verify the loosened `WARN` (`1.8`) / `CONFIRM` (`2.8`) bands, quote-aware Layer-1 rules
       (`FP-01`, `FP-04`), read-only SSH metadata check (`L0-07`), and `user_request` context.
+      **Done 2026-12-08: parity 0 mismatches; live 45/45 after fixing the `dd if=` hard-block
+      `\b` bug in both guard and suite (CONFIGURATION_GUIDE.md §12).**
 - [ ] **Verify portrait split (`--direction down`):** run `herdr-worker spawn` from a portrait
       terminal/phone viewport (`cols < rows * 2`) and confirm the worker pane splits below the
       orchestrator in the same tab without stealing focus.
+      *(2026-12-08: detect_direction logic unit-verified (80×60 → down) and a real
+      `--direction down` spawn split below in the same tab without focus steal; a real
+      phone-viewport auto-detect run is still pending.)*
 - [ ] **Run one full OpenSpec greenfield slice on a real project:** exercise
       `/opsx-propose` → `/opsx-apply` (one numbered task delegated to `~/.pi-worker`) →
       `code-review` → `/opsx-archive` with same-commit umbrella roadmap bookkeeping.
@@ -338,6 +343,7 @@ Run these follow-up checks on the target machine after pulling the latest guard/
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
       `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.
+      *(Checked 2026-12-08: still 404.)*
 
 ---
 
