@@ -2,11 +2,11 @@
 
 This guide records the herdr agent multiplexer setup with the Pi coding agent, step by step.
 
-> **Recording status: steps 1–7 of the orchestrator/worker design executed and verified.**
+> **Recording status: steps 1–8 of the orchestrator/worker design executed and verified.**
 > The setup runs on the target machine `minecraft-wino`. Sections 0–3 record the base herdr + pi
 > setup (2026-12-06). Sections 4–11 record the
-> [orchestrator + worker design](./DESIGN-orchestrator-worker-v1.md) steps 1–7 and their
-> verification (2026-12-07). Interactive smoke tests (design step 8.4–8.5) are still pending.
+> [orchestrator + worker design](./DESIGN-orchestrator-worker-v1.md) steps 1–8, including the
+> 43/43 decision-guard calibration run and interactive smoke tests 8.4–8.5 (2026-12-07).
 > Do not assume the WSL2 environment of the archived
 > [pi-single-agent](../pi-single-agent/CONFIGURATION_GUIDE.md) record applies here.
 

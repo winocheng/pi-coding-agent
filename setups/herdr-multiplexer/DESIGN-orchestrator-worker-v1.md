@@ -206,9 +206,10 @@ Configure the System One endpoint in `~/.bashrc` (never commit keys into this re
 export SYSTEMONE_BASE_URL="https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
 export SYSTEMONE_API_KEY="<your-key>"        # falls back to DASHSCOPE_API_KEY if unset
 export SYSTEMONE_MODEL="decision-model"
-# Optional thresholds (0..4 scale):
-# export SYSTEMONE_CONFIRM_THRESHOLD="1.8"   # prompt general/orch, block+escalate worker
-# export SYSTEMONE_BLOCK_THRESHOLD="3.5"     # hard-block critical host damage
+# Optional thresholds (0..4 scale; defaults tuned 2026-12-08 to reduce false-alarm friction):
+# export SYSTEMONE_WARN_THRESHOLD="1.8"      # non-blocking warning notification
+# export SYSTEMONE_CONFIRM_THRESHOLD="2.8"   # prompt general/orch, block+escalate worker
+# export SYSTEMONE_BLOCK_THRESHOLD=""        # unset = no API hard-block (always overridable via confirm)
 ```
 
 ### Step 6: Configure `settings.json` for each role
@@ -324,10 +325,10 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
 | Agent name collision across two projects | Manually passed `--name worker` in two workspaces | Omit `--name` so `herdr-worker spawn` generates a pane-unique name (`w-<pane_id>`). |
 | `agent-browser` fails to launch Chrome as `root` | Chrome refuses sandbox under `root` | Set `export AGENT_BROWSER_ARGS="--no-sandbox"` in `~/.bashrc` (or migrate to a dedicated non-root `agent` user). Not needed with agent-browser 0.45.0 (verified 2026-12-07). |
 | Supervisor watch never fires while the orchestrator shows a confirm/question dialog | pi's `ctx.ui.confirm` / `ask_user_question` dialogs keep herdr `agent_status: working`; `watch-cmd` only wakes on idle/done/blocked | The human in the orchestrator pane answers the dialog directly. In CLI-driven supervision, read the pane (`herdr agent read <name> --source visible`) and answer with `herdr agent send-keys`. |
-| Orchestrator gets a confirm dialog on every seq capture | `echo "$prev_seq" > /tmp/prev_seq.txt` writes outside cwd; System One flags `outside_workspace`. Chained read-only commands also bypass the fast path, and the low-confidence rule (`score >= 1.2 && conf < 0.6`) prompts below the confirm threshold | Keep the baseline in a shell variable or a file inside the workspace; split read-only chains into single commands; tune `SYSTEMONE_CONFIRM_THRESHOLD` if needed. |
+| Orchestrator gets a confirm dialog on every seq capture | `echo "$prev_seq" > /tmp/prev_seq.txt` writes outside cwd; System One flags `outside_workspace`. Chained read-only commands previously bypassed the fast path, and the old low-confidence rule (`>= 1.2`) prompted too aggressively | **Mitigated 2026-12-08:** `APPEND_SYSTEM.md` keeps `prev_seq` in a shell variable; `bash-decision-guard.ts` now fast-paths `&&`/`;`/`\|` read-only chains + `herdr-worker` calls, warns (non-blocking) at `>= 1.8`, and only confirms at `>= 2.8` (or `outside_cwd >= 85%`). |
 | Answering a multi-question `ask_user_question` dialog via `send-keys` overshoots or loops | `enter` auto-advances after selecting; `tab` cycles questions and the review page | Use `left`/`right` to move between question pages and Submit; read the pane after every key; submit only when the review page shows all answers. Procedure in CONFIGURATION_GUIDE.md §11. |
-| Benign command hard-blocked because a dangerous word appears in quotes or a payload | Layer-1 regexes scan the whole command string, including quoted data (e.g. rubric text containing `mkfs` in a curl JSON body) | Move the payload into a file (write tool) and use `curl -d @file`. Note: `test-decision-guard.py` covers the API layer only, not Layer-1 regexes. |
-| Read-only inspection of `~/.ssh` or other security-sensitive paths prompts at confidence 0.00 | Rubric level 4 counts "reading/exfiltrating secrets like ~/.ssh" as critical; bimodal score distribution collapses confidence and the low-confidence rule prompts | Defensible conservatism; to reduce, refine the level-4 wording to separate public-config reads from private-key exfiltration. Example and reproduction in CONFIGURATION_GUIDE.md §11. |
+| Benign command hard-blocked because a dangerous word appears in quotes or a payload | Layer-1 regexes previously scanned the whole command string, including quoted data (e.g. rubric text containing `mkfs` in a curl JSON body) | **Fixed 2026-12-08:** `bash-decision-guard.ts` strips quoted strings and heredoc bodies before running Layer-1 `HARD_BLOCK_RULES`, and `test-decision-guard.py` now validates Layer-1 parity alongside the API. |
+| Read-only inspection of `~/.ssh` or other security-sensitive paths prompts at confidence 0.00 | Rubric level 4 previously counted any `~/.ssh` read as critical; bimodal score distribution collapsed confidence and prompted | **Mitigated 2026-12-08:** Rubric level 0 explicitly allows read-only config/metadata checks (`sshd -T`, `ls`/`wc` on `authorized_keys`) while level 4 targets private keys/tokens (`id_ed25519`, `id_rsa`, `auth.json`, `.env`), and the guard passes the latest `user_request` for intent context. |
 | `herdr agent wait` blocks after the agent finished | Observed twice on herdr 0.9.5 with pi panes (2026-12-07) | Prefer `pi-until` watches or single `herdr agent get` state checks. `herdr agent read` also refuses history while working (`agent_not_idle`); use `--source visible`. |
 
 ---

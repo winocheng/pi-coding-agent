@@ -56,7 +56,8 @@ Use the `herdr-worker` helper (in `PATH`) and `herdr` CLI:
    tasks in this session unless a fresh context is needed (`herdr-worker close <pane_id>`).
 
 2. **Delegate and arm a non-blocking `pi-until` watch:**
-   - Read the worker's current completion sequence first:
+   - Read the worker's current sequence number right before prompting — keep it in memory or a
+     shell variable (**never** write scratch files like `/tmp/prev_seq.txt` outside the repo):
      ```bash
      prev_seq=$(herdr-worker seq <name>)
      ```
@@ -69,13 +70,19 @@ Use the `herdr-worker` helper (in `PATH`) and `herdr` CLI:
      herdr-worker watch-cmd <name> "$prev_seq"
      ```
    - Tell the user briefly what you delegated, then stop your turn and let `pi-until` wake you.
-     **Never** sit in a blocking `sleep` or `herdr agent wait` loop inside `bash`.
+     **Never** sit in a blocking `sleep` or `herdr agent wait` loop inside `bash` (`herdr agent
+     wait` can hang past completion on herdr 0.9.5).
 
 3. **When `pi-until` wakes you:**
    - Check state (`herdr agent get <name>`) and read the worker's output:
      ```bash
      herdr agent read <name> --lines 100
      ```
+     *(If the worker is still `working`, `herdr agent read` returns `agent_not_idle`; pass
+     `--source visible` to inspect the live screen.)*
+   - Because `state_change_seq` advances on every state transition, verify that a **fresh**
+     `--- WORKER RESULT ---` block is present for this task. If the wake was stale, capture the
+     new `seq` and re-arm `pi-until`.
    - If the worker ended with `STATUS: NEEDS_INPUT`:
      - If you already know the answer from the user's request, `DESIGN.md`, or `openspec/`,
        reply directly with `herdr agent prompt <name> "..."`, re-arm `pi-until`, and do not

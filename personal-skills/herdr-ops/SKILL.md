@@ -47,11 +47,14 @@ check it with `herdr agent read "$pane_id"` before retrying.
 herdr agent list
 herdr agent get <name-or-pane>
 herdr agent read <name-or-pane> --lines 100
+# While an agent is `working`, `agent read` returns `agent_not_idle`; use `--source visible`:
+herdr agent read <name-or-pane> --source visible --lines 100
 ```
 
 - `idle` and `done` both mean ready for input.
 - `blocked` means an interactive prompt or approval dialog is on screen — read the pane before
-  sending keys or alerting the user.
+  sending keys or alerting the user. Note: Pi's `ctx.ui.confirm` / `ask_user_question` dialogs
+  keep `agent_status: working`, so inspect with `--source visible` if a pane seems stalled.
 - `unknown` means an agent is present without a confident lifecycle classification; do not treat
   it as completed work.
 
@@ -59,7 +62,8 @@ herdr agent read <name-or-pane> --lines 100
 
 - Submit a prompt: `herdr agent prompt <name> "<message>"` (refuses a `blocked` agent).
 - Send interactive keys only after reading the screen: `herdr agent send-keys <name> enter`.
-- Prefer non-blocking `pi-until` watches over blocking `herdr agent wait` loops in `bash`.
+- Prefer non-blocking `pi-until` watches or single `herdr agent get` checks over `herdr agent
+  wait` (which can hang past completion on herdr 0.9.5).
 
 ### 4. Clean up panes you created
 
