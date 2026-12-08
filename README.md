@@ -10,6 +10,7 @@ notes, and skills for one working setup. It is a personal reference, not officia
 |---|---|---|
 | [pi-single-agent](./setups/pi-single-agent/README.md) | Archived. Superseded by the herdr multiplexer setup | Full configuration guide (Pi CLI, Alibaba/Qwen models, Exa search, browser visual loop, OpenSpec) and a greenfield guide |
 | [herdr-multiplexer](./setups/herdr-multiplexer/README.md) | In progress. Recorded from scratch | Agent multiplexer setup with herdr |
+| [herdr-multiplexer-v2](./setups/herdr-multiplexer-v2/README.md) | Complete. Continuation of v1 | Gemini Vertex credentials via OpenTofu (verified); Neon orchestrator move deferred — upstream billing gate |
 
 ## Repository layout
 
@@ -27,7 +28,8 @@ notes, and skills for one working setup. It is a personal reference, not officia
     │   ├── AGENTS.md          # global constitution, symlinked to ~/.pi/agent/AGENTS.md
     │   ├── CONFIGURATION_GUIDE.md
     │   └── GREENFIELD_GUIDE.md
-    └── herdr-multiplexer/     # new setup record, built from scratch
+    ├── herdr-multiplexer/     # new setup record, built from scratch
+    └── herdr-multiplexer-v2/  # v2 continuation: Gemini 4 Neon credentials (terraform/ + guide)
 ```
 
 The root `.pi/` and `openspec/` are workspace tooling. They help maintain this repository and any

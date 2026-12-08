@@ -1,0 +1,25 @@
+# Copy this file to terraform.tfvars and fill in the values.
+#
+#   cp terraform.tfvars.example terraform.tfvars
+#
+# terraform.tfvars is gitignored — it points at a credential. Never commit it.
+
+# --- required, no default ---------------------------------------------------
+
+# Your GCP project ID. This setup reuses the reference project; the real value lives
+# only in terraform.tfvars, never in tracked files.
+gcp_project = "your-project-id"
+
+# Path to the OPERATOR service-account key JSON — the identity that RUNS OpenTofu.
+# Create it in the Cloud Console per ../CONFIGURATION_GUIDE.md step 2, then drop the
+# downloaded file into ./key/ and point this variable at it.
+gcp_svc_key = "./key/replace-me-operator-key.json"
+
+# --- optional, defaults are usually fine ------------------------------------
+
+# Region for the terraform provider. Independent of pi's GOOGLE_CLOUD_LOCATION
+# (pi uses 'us' multi-region; gemini-4-neon serves only global/us/eu).
+# gcp_region = "us-central1"
+
+# Account id for the inference service account this configuration creates.
+# inference_sa_account_id = "herdr-gemini-inference"

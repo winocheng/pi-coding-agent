@@ -623,7 +623,11 @@ policy, redirect checks, and size limits stay enforced by the extension.
   be decided afterwards.
 - Portrait auto-detect from a real phone viewport: pending (logic + down-split verified).
 - Optional `fetchContent.curl` tuning: **done** (see above).
-- Gemini 4 Neon model for the orchestrator: pending credentials.
+- Gemini 4 Neon model for the orchestrator: **credentials configured** in
+  [`../herdr-multiplexer-v2/`](../herdr-multiplexer-v2/CONFIGURATION_GUIDE.md) (OpenTofu
+  inference identity + pi `google-vertex` login, verified). Neon itself is intermittently
+  403-gated upstream for this HK-billed project; owner decision 2026-12-09: orchestrator
+  stays on `qwen4-max`, revisit after Google lifts the gate.
 
 ---
 
