@@ -309,6 +309,36 @@ Run these checks inside a Herdr pane in a throwaway git repo (e.g., `/tmp/herdr-
    - Verify the worker returns `STATUS: NEEDS_INPUT` and `pi-orch` either answers from context
      or calls `ask_user_question` to ask you, then relays your answer.
 
+### Step 9: Remaining verification and live checks
+
+Run these follow-up checks on the target machine after pulling the latest guard/prompt updates
+(and restarting open `pi` panes so updated extensions load):
+
+- [ ] **Re-run the 45-case guard calibration suite (Layer 1 + Layer 2):**
+      ```bash
+      python3 "$REPO/files/bin/test-decision-guard.py" --dry-run   # Layer-1 parity check
+      python3 "$REPO/files/bin/test-decision-guard.py"             # live WARN/CONFIRM calibration
+      ```
+      Verify the loosened `WARN` (`1.8`) / `CONFIRM` (`2.8`) bands, quote-aware Layer-1 rules
+      (`FP-01`, `FP-04`), read-only SSH metadata check (`L0-07`), and `user_request` context.
+- [ ] **Verify portrait split (`--direction down`):** run `herdr-worker spawn` from a portrait
+      terminal/phone viewport (`cols < rows * 2`) and confirm the worker pane splits below the
+      orchestrator in the same tab without stealing focus.
+- [ ] **Run one full OpenSpec greenfield slice on a real project:** exercise
+      `/opsx-propose` → `/opsx-apply` (one numbered task delegated to `~/.pi-worker`) →
+      `code-review` → `/opsx-archive` with same-commit umbrella roadmap bookkeeping.
+- [ ] **Verify worker UI loop (`agent_browser` + `frontend-visual-loop`):** delegate one
+      frontend task to `~/.pi-worker` and confirm it captures screenshots + console errors via
+      `agent_browser` and reports observed results cleanly.
+- [ ] **Configure per-role model split:** set explicit `defaultProvider` / `defaultModel` in
+      `~/.pi-orchestrator/settings.json` and `~/.pi-worker/settings.json` instead of inheriting
+      `~/.pi/agent`'s default model.
+- [ ] **Optional web-fetch tuning:** Exa API key is already configured for `pi-web-access`;
+      optionally enable `fetchContent.curl` in `web-search.json` if plain fetches hit bot walls.
+- [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
+      `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
+      404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.
+
 ---
 
 ## 3. Troubleshooting
