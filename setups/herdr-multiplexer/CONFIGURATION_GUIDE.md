@@ -175,9 +175,16 @@ Target caveats (root, headless):
 - No `sudo` needed.
 - `gh auth login` cannot open a browser. Method used: **token** (scopes: `repo`, `read:org`,
   `admin:public_key`). Git operations use the SSH protocol.
-- The SSH key is passphrase-protected. A session `ssh-agent` holds the unlocked key
-  (`ssh-add` was run once). No persistence snippet exists in the shell profiles. After a
-  reboot, run `eval "$(ssh-agent -s)"` and `ssh-add ~/.ssh/id_ed25519` again.
+- The SSH key is passphrase-protected. **Fixed 2026-12-09:** all terminals now share one
+  agent socket. `~/.ssh/agent.sock` is a symlink to the live agent socket, and `~/.bashrc`
+  exports `SSH_AUTH_SOCK="$HOME/.ssh/agent.sock"`. If the socket is unreachable (exit 2 from
+  `ssh-add -l`), the snippet removes it and starts `ssh-agent -a "$SSH_AUTH_SOCK"`.
+  Verified in a fresh login shell: `ssh-add -l` lists the key, `ssh -T git@github.com` and
+  `git ls-remote` succeed without a passphrase.
+  Remaining caveat: after a reboot (or if the agent dies), the snippet starts an empty agent;
+  run `ssh-add ~/.ssh/id_ed25519` **once** in any terminal and every terminal shares it.
+  Before this fix, each new terminal had no `SSH_AUTH_SOCK` and prompted for the passphrase
+  even while old agents still held the key.
 - Never record the private key or passphrase in this repo.
 
 **Config notes (2026-12-06).** The global config keeps the owner's public email as `user.email`;
@@ -631,7 +638,11 @@ policy, redirect checks, and size limits stay enforced by the extension.
 
 ---
 
-*Last updated: 2026-12-08 (latest) — configured `fetchContent.curl` with curl-impersonate
+*Last updated: 2026-12-09 — fixed ssh-agent persistence: shared fixed socket
+`~/.ssh/agent.sock` + `~/.bashrc` reconnect snippet; verified passphrase-free git in a fresh
+login shell. Section 3 caveat rewritten (passphrase now only once per reboot).*
+
+*Earlier (2026-12-08) — configured `fetchContent.curl` with curl-impersonate
 v2.4.2 (chrome152 wrapper, absolute path); verified via TLS-fingerprint echo that direct
 fetches now present Chrome's TLS/HTTP2 fingerprint.*
 
