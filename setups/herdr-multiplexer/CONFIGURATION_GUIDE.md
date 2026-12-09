@@ -649,7 +649,56 @@ policy, redirect checks, and size limits stay enforced by the extension.
 
 ---
 
-*Last updated: 2026-12-09 (latest) — migrated the project clone to OpenSpec 2.3.0 skills-only
+## 13. First real OpenSpec slice: roadmap child 3.1 (2026-12-09)
+
+The owner ran the orchestrator manually in the project clone (branch `multi-agent-workflow`).
+It delegated 25 numbered tasks to one worker, reviewed each, and archived the child change
+autonomously. This session verified the results independently afterwards. Project-specific
+names are deliberately omitted from this record.
+
+**Delivery record**
+
+- Seven group commits plus one archive commit (`42e4e33`, `dc47d81`, `e1714dd`, `1fc713a`,
+  `c6c1c6f`, `86fc23e`, `ae30811`); history stays bisectable and the tree ended clean.
+- The archive commit obeyed the same-commit rule: change move, spec merge (a sixth
+  capability), umbrella roadmap tick (8/18), capability/delivery count refresh in `AGENTS.md`
+  and `README.md`, and an estimation addendum — all in one commit.
+- Independent verification: 419 backend tests passed; `ruff check` and `pyright` clean;
+  `openspec validate --specs` 6/6. Matches the worker's final WORKER RESULT claims.
+- Three human interrupts, all decision-level: direction/cadence, two rules amendments, and
+  an asset-restoration choice. Everything else stayed autonomous.
+- Spec-first review caught a rules-interpretation defect before code existed; the amendment
+  commit precedes the affected implementation group.
+- The integration pass closed two specification gaps with tests only, no engine changes.
+
+**Orchestrator reflection (final round), summarized**
+
+- Worked: the WORKER RESULT contract plus independent re-runs made fabrication detectable;
+  spec-first review; escalation granularity; one-task diffs stayed fully reviewable.
+- Context accumulation is the scaling limit (worker ~30% of its window after 25 tasks):
+  recommends a fresh worker per child change.
+- Brief inflation: briefs grew defensive re-assertions of boundaries; recommends leaning on
+  `tasks.md`/`design.md` as the shared contract (the guard already enforces boundaries).
+- Task ordering needed a mid-flight dependency reorder; recommends a dependency pass at
+  propose time.
+- Machine-tooling mutation (a package-manager upgrade) sat in a boundary gray zone;
+  recommends an explicit environment-mutation report/approve rule for the worker.
+- `watch-cmd` fails open on CLI errors; doc counts go stale faster than memory; review
+  throughput was the bottleneck. Supervisor dissent on the last: keep full review for
+  trust-critical code; sampled review trades away the property that caught the spec gaps.
+
+**Follow-ups parked as planned work** (owner decision 2026-12-09): prompt improvements
+(fresh worker per change, dependency pass, leaner briefs, worker environment rule),
+`watch-cmd` fail-closed fix, and a mechanical counts-check script. Recorded in the design's
+planned-upgrades section; not implemented yet.
+
+---
+
+*Last updated: 2026-12-09 (latest) — recorded the first real OpenSpec slice (roadmap child
+3.1): delivery record, independent verification, and the orchestrator's reflection, without
+project-specific names. Remaining reflection follow-ups parked as planned work in the design.*
+
+*Earlier (2026-12-09) — migrated the project clone to OpenSpec 2.3.0 skills-only
 layout (`.agents/skills/`, commit 13302f4); invariant moved and re-verified; orchestrator prompt
 and multi-agent docs now name skills/phases instead of `/opsx-*` slash commands.*
 
