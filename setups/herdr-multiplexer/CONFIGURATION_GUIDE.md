@@ -633,11 +633,12 @@ policy, redirect checks, and size limits stay enforced by the extension.
   section to `AGENTS.md` (orchestrator owns `openspec/`/ticks/commits, worker owns code +
   verification), removed the shadowing `asd-ste100` and `single-file-html-guide` copies
   (global bundle supplies them). Generated openspec skills/prompts untouched.
-- **OpenSpec CLI caution (found 2026-12-09):** the installed CLI 2.3.0 `openspec update`
-  migrates generated workflows from `.pi/` to `.agents/` (deletes `.pi/prompts/opsx-*` and
-  `.pi/skills/openspec-*`). The project's byte-identical invariant predates that migration.
-  Do not run `openspec update` on the project clone until the `.agents/` migration is a deliberate
-  project decision; the slash prompts the orchestrator uses live in `.pi/prompts/` today.
+- **OpenSpec 2.3.0 migration: done 2026-12-09** (project branch commit `13302f4`).
+  `openspec update` moved the generated skills to `.agents/skills/` (skills-only distribution;
+  no slash prompts are generated anymore). The project invariant now guards `.agents/skills/`
+  byte-identity, and the hash test was re-verified after migration. The orchestrator prompt and
+  these docs name skills/phases instead of `/opsx-*` commands; Pi discovers `.agents/skills/`
+  natively, so manual slash triggers are optional.
 - Portrait auto-detect from a real phone viewport: pending (logic + down-split verified).
 - Optional `fetchContent.curl` tuning: **done** (see above).
 - Gemini 4 Neon model for the orchestrator: **credentials configured** in
@@ -648,7 +649,11 @@ policy, redirect checks, and size limits stay enforced by the extension.
 
 ---
 
-*Last updated: 2026-12-09 (later) — project-clone multi-agent adaptation on branch
+*Last updated: 2026-12-09 (latest) — migrated the project clone to OpenSpec 2.3.0 skills-only
+layout (`.agents/skills/`, commit 13302f4); invariant moved and re-verified; orchestrator prompt
+and multi-agent docs now name skills/phases instead of `/opsx-*` slash commands.*
+
+*Earlier (2026-12-09) — project-clone multi-agent adaptation on branch
 `multi-agent-workflow` (6670678): guide path fix, Execution roles section, dedupe shadowing
 skills; generated files untouched. Recorded the openspec 2.3.0 `.pi/` → `.agents/` migration
 caution.*

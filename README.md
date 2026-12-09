@@ -71,7 +71,7 @@ assembles and symlinks the right bundle into `~/.pi/agent/skills/` for each setu
 | `single-file-html-guide` | `pi-single-agent`, `herdr-multiplexer` | Building one self-contained offline HTML guide |
 | `asd-ste100` | `pi-single-agent`, `herdr-multiplexer` | Writing standard for human-facing docs: short sentences, active voice, preserved literals |
 | `herdr-ops` | `herdr-multiplexer` | Opening Herdr workspaces/tabs, inspecting panes/agents, and launching `pi-orch` safely |
-| `grill-me` | `herdr-multiplexer` | Stress-testing requirements and design choices before `/opsx-propose` |
+| `grill-me` | `herdr-multiplexer` | Stress-testing requirements and design choices before proposing an OpenSpec change |
 | `code-review` | `herdr-multiplexer` | Spec-aware review of diffs against `openspec/` specs and `DESIGN.md` invariants |
 
 To assemble and install the personal skills for a setup, run from the repository root:

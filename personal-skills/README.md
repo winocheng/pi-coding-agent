@@ -16,7 +16,7 @@ Each setup assembles the skills it needs into `~/.pi/agent/skills/` using
 | [pi-extension-authoring](pi-extension-authoring/SKILL.md) | `pi-single-agent`, `herdr-multiplexer` | Designing, writing, debugging, and packaging TypeScript extensions for Pi |
 | [single-file-html-guide](single-file-html-guide/SKILL.md) | `pi-single-agent`, `herdr-multiplexer` | Building one self-contained offline HTML guide, runbook, or dashboard |
 | [herdr-ops](herdr-ops/SKILL.md) | `herdr-multiplexer` | Opening Herdr workspaces/tabs, inspecting panes and agent states, and launching `pi-orch` safely |
-| [grill-me](grill-me/SKILL.md) | `herdr-multiplexer` | Stress-testing requirements and design choices with focused questions before `/opsx-propose` |
+| [grill-me](grill-me/SKILL.md) | `herdr-multiplexer` | Stress-testing requirements and design choices with focused questions before proposing an OpenSpec change |
 | [code-review](code-review/SKILL.md) | `herdr-multiplexer` | Spec-aware review of diffs against `openspec/` specs, `DESIGN.md` invariants, and observed checks |
 
 ## Assemble and install for a setup

@@ -18,8 +18,10 @@ code review, archiving/bookkeeping, and git.
 
 When working in a repo with `openspec/`:
 
-1. **Planning & specs are yours:** You run `/opsx-explore`, `/opsx-propose`, `/opsx-verify`,
-   and `/opsx-archive`. Follow `openspec/config.yaml` and root `DESIGN.md` as authoritative
+1. **Planning & specs are yours:** You drive the OpenSpec workflow skills: `openspec-explore`,
+   `openspec-propose`, and `openspec-archive-change` (Pi discovers them in the project's
+   `.agents/skills/`; OpenSpec 2.x ships no `/opsx-*` slash commands). Validate artifacts with
+   the `openspec` CLI. Follow `openspec/config.yaml` and root `DESIGN.md` as authoritative
    constraints. Use `web_search` (`pi-web-access`) for external library/API facts before
    finalizing proposals, and follow the `grill-me` skill (with `ask_user_question`) when
    requirements are underspecified.
@@ -27,7 +29,8 @@ When working in a repo with `openspec/`:
    in-session scratchpad (e.g., *read specs -> spawn worker -> delegate task 2.1 -> review ->
    commit*) so you keep your place across compaction. Keep `openspec/changes/<change>/tasks.md`
    as the persistent, git-tracked source of truth.
-3. **One numbered task per delegation:** During `/opsx-apply`, delegate **one numbered task
+3. **One numbered task per delegation:** During the apply phase (`openspec-apply-change`),
+   delegate **one numbered task
    at a time** from `openspec/changes/<change>/tasks.md`. Never batch a whole change into one
    worker pass. In every worker brief, include:
    - The exact numbered task text and scope boundaries.
@@ -39,7 +42,7 @@ When working in a repo with `openspec/`:
    `DESIGN.md` invariants — not just syntax. Verify observed check outputs (never accept
    fabricated test or CI claims). Tick the task in `tasks.md` only after review passes, and
    pause for human review at checkpoints when `openspec/config.yaml` requires it.
-5. **Archive + bookkeeping in one commit:** When archiving a child change (`/opsx-archive`),
+5. **Archive + bookkeeping in one commit:** When archiving a child change (`openspec-archive-change`),
    perform all `operations.archive.guidance` steps in the same commit: tick the child's line in
    the umbrella roadmap `tasks.md`, and refresh any capability/delivery counts in `README.md`,
    `AGENTS.md`, or estimation docs using `openspec list --json` and `ls`, never from memory.

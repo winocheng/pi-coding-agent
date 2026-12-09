@@ -57,10 +57,10 @@ Herdr project tab (cwd = /workspace/<project>, started with `pi-orch`)
 
 1. You open a Herdr tab in your project and run `pi-orch`. You talk **only** to the
    orchestrator.
-2. **Propose (`/opsx-propose`):** Orchestrator researches with `pi-web-access`, asks design
+2. **Propose (`openspec-propose` skill):** Orchestrator researches with `pi-web-access`, asks design
    questions with `ask_user_question`, and writes `openspec/changes/<name>/{proposal,design,specs,tasks}.md`
    directly (allowed by `role-guard.ts`).
-3. **Apply (`/opsx-apply`, one numbered task at a time):**
+3. **Apply (`openspec-apply-change`, one numbered task at a time):**
    - Orchestrator spawns the worker once via `herdr-worker spawn`:
      - Landscape pane (`cols >= rows * 2`): splits **right** in the same tab (`--no-focus`).
      - Portrait pane (`cols < rows * 2`): splits **down** in the same tab (`--no-focus`).
@@ -72,7 +72,7 @@ Herdr project tab (cwd = /workspace/<project>, started with `pi-orch`)
        `ask_user_question` and relays the answer to the worker.
      - `STATUS: DONE` → Orchestrator reviews `git diff` against `specs/`, `design.md`, and
        root `DESIGN.md`, verifies check outputs, ticks the task in `tasks.md`, and commits.
-4. **Archive (`/opsx-archive`):** Orchestrator archives the child change, ticks the umbrella
+4. **Archive (`openspec-archive-change`):** Orchestrator archives the child change, ticks the umbrella
    roadmap `tasks.md`, refreshes capability/delivery counts in `README.md`/`AGENTS.md`, and
    commits everything together.
 
@@ -219,7 +219,7 @@ export SYSTEMONE_MODEL="decision-model"
 **Plain `pi` (`~/.pi/agent/settings.json`):** Leave your existing general settings as-is.
 
 **Orchestrator (`~/.pi-orchestrator/settings.json`):** Keep `edit` and `write` enabled so
-`/opsx-propose`, `/opsx-archive`, and roadmap bookkeeping work (`role-guard.ts` blocks edits
+the propose/archive skills and roadmap bookkeeping work (`role-guard.ts` blocks edits
 outside `openspec/` and `*.md`):
 
 ```json
@@ -330,8 +330,8 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       `--direction down` spawn split below in the same tab without focus steal; a real
       phone-viewport auto-detect run is still pending.)*
 - [ ] **Run one full OpenSpec greenfield slice on a real project:** exercise
-      `/opsx-propose` → `/opsx-apply` (one numbered task delegated to `~/.pi-worker`) →
-      `code-review` → `/opsx-archive` with same-commit umbrella roadmap bookkeeping.
+      `openspec-propose` → `openspec-apply-change` (one numbered task delegated to `~/.pi-worker`) →
+      `code-review` → `openspec-archive-change` with same-commit umbrella roadmap bookkeeping.
       *(Deferred 2026-12-08: owner will run it manually first; recording format TBD.)*
 - [x] **Verify worker UI loop (`agent_browser` + `frontend-visual-loop`):** delegate one
       frontend task to `~/.pi-worker` and confirm it captures screenshots + console errors via

@@ -9,6 +9,14 @@ This guide documents the **umbrella-roadmap pattern** described in the article
 by Shyamala U. The author used it to build a complete offline Windows desktop inspection app
 (Wails + Go + Svelte + SQLite) from an empty folder.
 
+> **OpenSpec 2.x reading key (added 2026-12-09):** CLI 2.x distributes the workflow as skills in
+> `.agents/skills/` and generates no slash prompts. Read `/opsx-propose` as the
+> `openspec-propose` skill, `/opsx-apply` as `openspec-apply-change`, `/opsx-archive` as
+> `openspec-archive-change`, `/opsx-explore` as `openspec-explore`, `/opsx-update` as
+> `openspec-update-change`, and `/opsx-sync` as `openspec-sync-specs`. In the multi-agent setup
+> the orchestrator's role prompt drives these phases; naming the skill or the phase in plain
+> language works the same.
+
 ---
 
 ## The core idea
@@ -171,7 +179,7 @@ Three places could hold the duty, and they fail differently:
 | Channel | Takes effect | Survives `openspec update` |
 |---|---|---|
 | `openspec/config.yaml` → `operations.<op>.guidance` | next run | **yes** |
-| hand-editing `.pi/skills/openspec-*/SKILL.md` / `.pi/prompts/opsx-*.md` | immediately | **no — reverted** |
+| hand-editing generated skills (`.agents/skills/openspec-*/SKILL.md` on 2.x; `.pi/skills/openspec-*/SKILL.md` on 1.x) | immediately | **no — reverted** |
 | `AGENTS.md` prose | only if the agent reads it | yes, but unenforced |
 
 Use the config channel. It is a first-class key, not a workaround. It also rides a code path the

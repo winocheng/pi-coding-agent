@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: Stress-test a project idea, feature request, or architecture plan with focused, high-leverage questions before writing a spec or code. Use when the user says "grill me", "challenge this idea", "poke holes in this", "interview me before proposing", or brings an underspecified greenfield feature that needs decisions locked down before `/opsx-propose`. Do NOT use for clear, bounded bug fixes or trivial edits.
+description: Stress-test a project idea, feature request, or architecture plan with focused, high-leverage questions before writing a spec or code. Use when the user says "grill me", "challenge this idea", "poke holes in this", "interview me before proposing", or brings an underspecified greenfield feature that needs decisions locked down before proposing an OpenSpec change. Do NOT use for clear, bounded bug fixes or trivial edits.
 ---
 
 # Grill Me (Requirements & Design Interview)
@@ -28,7 +28,7 @@ to a proposal or implementation.
 
 ## Output
 
-End with a compact **Settled Decisions** summary ready to feed directly into `/opsx-propose`
+End with a compact **Settled Decisions** summary ready to feed directly into the `openspec-propose` skill
 (or an implementation brief):
 
 ```markdown
