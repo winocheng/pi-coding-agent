@@ -13,7 +13,7 @@ v1 left one model item open: *"Gemini 4 Neon model for the orchestrator: pending
 credentials."* This setup closes that item. It gives pi a least-privilege Google Cloud
 identity that can call Gemini on Vertex AI, and nothing else.
 
-The setup reuses the pattern of `/root/herdr-workspaces/deepGM-TRPG/terraform/`. It drops
+The setup reuses the pattern of the reference project's `terraform/`. It drops
 the parts this machine does not need: the Cloud Storage API and the assets bucket.
 
 ## Environment

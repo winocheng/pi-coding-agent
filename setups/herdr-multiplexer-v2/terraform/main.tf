@@ -1,6 +1,6 @@
 # herdr-multiplexer v2 — Gemini inference identity
 #
-# Adapted from /root/herdr-workspaces/deepGM-TRPG/terraform/main.tf with the storage
+# Adapted from the reference project's terraform/main.tf with the storage
 # half removed. This configuration declares ONE thing: the service account pi calls
 # Gemini through, plus its key file.
 #
@@ -22,7 +22,7 @@ resource "google_project_service" "vertex_api" {
 # 2. The service account that calls Gemini.
 #
 #    New account id on purpose: the project already holds `gemini-executor` (dead key)
-#    and `deepgm-gm-inference` (live, used by the DeepGM notebooks). A distinct id means
+#    and the reference project's live GM inference account (used by its notebooks). A distinct id means
 #    this setup can come up and be verified without touching either.
 resource "google_service_account" "inference_sa" {
   account_id   = var.inference_sa_account_id

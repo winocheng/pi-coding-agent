@@ -34,7 +34,7 @@ Action = Literal["ALLOW", "WARN", "CONFIRM", "BLOCK"]
 
 DEFAULT_BASE_URL = "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1"
 DEFAULT_MODEL = "decision-model"
-DEFAULT_CWD = "/workspace/deepGM-TRPG"
+DEFAULT_CWD = "/workspace/project"
 
 # Kept in sync with files/extensions/bash-decision-guard.ts
 RISK_RUBRIC: list[str] = [

@@ -18,7 +18,7 @@ tools. Drive Herdr through the `herdr` CLI with `bash`.
 - **Always pass `--no-focus`** on `workspace create`, `tab create`, and `pane split` so you do
   not yank the user's active view away.
 - **Parse JSON IDs with `jq`** from creation commands; never guess pane IDs.
-- **Keep agent names server-unique** and valid (`[a-z][a-z0-9_-]{0,31}`), e.g., `orch-deepgm`
+- **Keep agent names server-unique** and valid (`[a-z][a-z0-9_-]{0,31}`), e.g., `orch-myproj`
   or `w-w1-p2`.
 
 ## Common workflows

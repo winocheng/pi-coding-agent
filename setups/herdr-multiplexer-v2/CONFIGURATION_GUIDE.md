@@ -19,7 +19,7 @@ cannot create anything. The operator key never goes into pi.
 only in `terraform/terraform.tfvars` and inside the gitignored `key/` files. Tracked files
 use the placeholder `<project-id>`.
 
-The reference setup (`/root/herdr-workspaces/deepGM-TRPG/terraform/`) also enables Cloud
+The reference setup (the project clone's `terraform/`) also enables Cloud
 Storage and creates an assets bucket. This setup drops both. It keeps only the inference
 identity.
 
@@ -122,8 +122,8 @@ Check the plan before you apply:
 
 1. **Adds:** exactly five resources — the Vertex AI API enablement, the service account,
    the IAM binding, the key, and the local key file.
-2. **No destroys, no replacements.** The existing accounts (`gemini-executor`,
-   `deepgm-gm-inference`) must not appear. They are not in this state.
+2. **No destroys, no replacements.** The existing accounts (`gemini-executor` and the
+   reference project's live GM inference account) must not appear. They are not in this state.
 3. The IAM binding grants only `roles/aiplatform.user`.
 
 If the plan fails on permissions, recheck the four operator roles from step 2.
@@ -312,7 +312,7 @@ Read this before any destroy or key rotation.
 - pi Vertex auth source: `packages/ai/src/providers/google-vertex.ts` in
   <https://github.com/earendil-works/pi>
 - Reference setup and its operator-permission table:
-  `/root/herdr-workspaces/deepGM-TRPG/terraform/README.md`
+  the project clone's `terraform/README.md`
 - Neon locations (`global`, `us`, `eu` only):
   <https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon>
 - Known APAC-billing 403 threads (Nov 2026):

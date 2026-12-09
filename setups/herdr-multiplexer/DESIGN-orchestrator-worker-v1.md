@@ -21,7 +21,7 @@ and checkout (no extra worktree required in v1):
                                    pi-web-access, rpiv-ask-user-question,
                                    pi-agent-browser-native, bash-decision-guard
 
-Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
+Herdr project tab (cwd = /workspace/<project>, started with `pi-orch`)
 ┌─────────────────────────────────┬─────────────────────────────────┐
 │ Orchestrator (left / top pane)  │ Worker (right / bottom pane)    │
 │ pi --agent-dir ~/.pi-orchestrator│ pi --agent-dir ~/.pi-worker    │
@@ -45,7 +45,7 @@ Herdr project tab (cwd = /workspace/deepGM-TRPG, started with `pi-orch`)
 
 - The **agent dirs** (`~/.pi/agent`, `~/.pi-orchestrator`, `~/.pi-worker`) live in `$HOME` and
   define **roles**.
-- The **working directory** (`cwd`) defines the **project** (`/workspace/deepGM-TRPG`,
+- The **working directory** (`cwd`) defines the **project** (`/workspace/<project>`,
   `/workspace/project2`, etc.).
 - Both orchestrator and worker automatically inherit the project's `.pi/` (generated OpenSpec
   skills/prompts), `openspec/config.yaml`, `AGENTS.md`, and `DESIGN.md`. No per-project
@@ -245,7 +245,7 @@ Gemini 4 Neon / `qwen4-max` split.)*
 
 Install general tools in `~/.pi/agent`, orchestrator tools in `~/.pi-orchestrator`, and
 `pi-agent-browser-native` in `~/.pi-worker` (one tool, `agent_browser`, so full-stack
-monorepos like `deepGM-TRPG` can move between backend and frontend without respawning):
+monorepos can move between backend and frontend without respawning):
 
 ```bash
 # General `pi` (`~/.pi/agent`)

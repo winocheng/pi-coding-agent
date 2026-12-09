@@ -627,16 +627,16 @@ policy, redirect checks, and size limits stay enforced by the extension.
 ### Remaining Step 9 items
 
 - Full OpenSpec greenfield slice: **deferred to the owner's manual run**; recording format to
-  be decided afterwards. Prep done 2026-12-09: deepGM-TRPG cloned at
-  `/root/herdr-workspaces/deepGM-TRPG`, branch `multi-agent-workflow` (commit `6670678`)
-  adapts the project: fixed the stale `GREENFIELD_GUIDE.md` path, added an Execution roles
+  be decided afterwards. Prep done 2026-12-09: the project clone under
+  `/root/herdr-workspaces/` carries branch `multi-agent-workflow` (commit `6670678`)
+  adapting it: fixed the stale `GREENFIELD_GUIDE.md` path, added an Execution roles
   section to `AGENTS.md` (orchestrator owns `openspec/`/ticks/commits, worker owns code +
   verification), removed the shadowing `asd-ste100` and `single-file-html-guide` copies
   (global bundle supplies them). Generated openspec skills/prompts untouched.
 - **OpenSpec CLI caution (found 2026-12-09):** the installed CLI 2.3.0 `openspec update`
   migrates generated workflows from `.pi/` to `.agents/` (deletes `.pi/prompts/opsx-*` and
   `.pi/skills/openspec-*`). The project's byte-identical invariant predates that migration.
-  Do not run `openspec update` on deepGM-TRPG until the `.agents/` migration is a deliberate
+  Do not run `openspec update` on the project clone until the `.agents/` migration is a deliberate
   project decision; the slash prompts the orchestrator uses live in `.pi/prompts/` today.
 - Portrait auto-detect from a real phone viewport: pending (logic + down-split verified).
 - Optional `fetchContent.curl` tuning: **done** (see above).
@@ -648,7 +648,7 @@ policy, redirect checks, and size limits stay enforced by the extension.
 
 ---
 
-*Last updated: 2026-12-09 (later) — deepGM-TRPG multi-agent adaptation on branch
+*Last updated: 2026-12-09 (later) — project-clone multi-agent adaptation on branch
 `multi-agent-workflow` (6670678): guide path fix, Execution roles section, dedupe shadowing
 skills; generated files untouched. Recorded the openspec 2.3.0 `.pi/` → `.agents/` migration
 caution.*

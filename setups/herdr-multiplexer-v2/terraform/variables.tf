@@ -16,7 +16,7 @@ variable "gcp_svc_key" {
 }
 
 variable "inference_sa_account_id" {
-  description = "Account id for the service account that calls Gemini. Deliberately distinct from the reference project's existing accounts (gemini-executor, deepgm-gm-inference) so nothing existing is touched."
+  description = "Account id for the service account that calls Gemini. Deliberately distinct from the reference project's existing accounts (gemini-executor and the live GM inference account) so nothing existing is touched."
   type        = string
   default     = "herdr-gemini-inference"
 }
