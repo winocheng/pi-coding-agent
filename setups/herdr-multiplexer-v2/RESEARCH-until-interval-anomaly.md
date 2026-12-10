@@ -92,6 +92,33 @@ real cadence into the **immutable instruction** plus a **durable cursor**:
 Cost: a few cheap no-op wakes per real check. Benefit: the cadence no longer depends on
 a parameter the pipeline keeps rewriting.
 
+## Addendum (2026-12-10): superseded by a shell-gated watch
+
+The owner revised the standing rules: for cadences over 24 h, never wake the LLM on a
+shorter interval to check the clock. Pass a shell `condition` to `action: "repeat"`.
+The harness evaluates the gate silently — zero LLM tokens between checks.
+
+The replacement watch (`12077b99`) keeps the same durable cursor (the guide's
+`Status checked <date>` line) but moves the comparison into shell:
+
+```bash
+last=$(grep -o 'Status checked [0-9-]*' "$GUIDE" | head -1 | awk '{print $3}')
+[ -n "$last" ] || exit 1
+due=$(date -u -d "$last + 5 days" +%s) || exit 1
+[ "$(date -u +%s)" -ge "$due" ]
+```
+
+- Gate checks run hourly (`intervalSeconds: 3600` — small values serialize correctly;
+  the collapse only ever hit the large 5-day value).
+- The gate fails closed: a missing file or date exits 1.
+- The agent wakes only when due. After the check, it updates the cursor date, which
+  resets the gate for the next cycle.
+- Verified before arming: cursor 2026-12-09 → due 2026-12-14, gate exit 1 on 2026-12-10.
+
+The old watch (`34c9e85e`, 12 h LLM ticks with an instruction-side gate) was cancelled
+after 3 gated deliveries. Lesson 3 sharpened: put cadence logic in a **shell gate over a
+durable cursor**, not in instruction text the LLM must re-read every tick.
+
 ## Lessons
 
 1. **Read the tool result, not your intent.** The start echo is the ground truth for
@@ -105,6 +132,7 @@ a parameter the pipeline keeps rewriting.
 
 ## References
 
-- Watch in force: `34c9e85e` ("Neon 403 gate check (5-day cadence)"), expires 2026-12-31.
+- Watch in force: `12077b99` ("Neon 403 gate check (shell-gated 5-day)"), expires
+  2027-01-02. Predecessor `34c9e85e` cancelled 2026-12-10.
 - Cursor + tracking table: [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md), step 7.
 - `until` tool semantics: session tool schema (repeat, jitter, immutable snapshots).
