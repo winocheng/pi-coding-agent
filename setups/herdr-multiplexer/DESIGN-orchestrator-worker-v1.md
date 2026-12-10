@@ -349,12 +349,12 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       **Done 2026-12-08: curl-impersonate v2.4.2 installed; `fetchContent.curl` set to the
       chrome152 wrapper (absolute path); Chrome TLS/HTTP2 fingerprint verified via
       tls.peet.ws echo (CONFIGURATION_GUIDE.md §12).**
-- [ ] **Trial Herdr UI / git review panel (`~/.config/herdr/config.toml`):** dump defaults with
-      `herdr --default-config > ~/.config/herdr/config.toml`, add a `lazygit` `type = "popup"`
-      keybinding (`80%` × `80%`) as the zero-risk fallback, and trial pinned
-      `herdr plugin install ChmaraX/herdr-gitview --ref v0.7.0` (`chmarax.gitview.toggle` for a
-      collapsible right-side git tree + diff sidebar) — verify how `herdr-worker spawn` splits
-      when the sidebar is open.
+- [ ] **Trial mobile UI with `ColliePWA` (`AltanS/collie` over Tailscale `serve`):**
+      Herdr TUI customization is frozen (Herdr team focus moved to `herdr-core`/GUI). Instead,
+      trial `COLLIE_MUX=herdr collie start` over private `tailscale serve` (never `funnel`; set
+      `COLLIE_TRUSTED_USER`), pair on phone via home-screen PWA (`collie qr` + `collie pair`),
+      and evaluate: waiting-agent dashboard, Pi `ask_user_question`/`bash-decision-guard`
+      prompts on mobile, read-only git diff view, and push notifications.
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
       `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.
@@ -410,6 +410,19 @@ Then pick up the changes in live sessions:
 
 ## 4. Planned v2 Upgrades (Keep Out of v1)
 
+- **3-layer platform decoupling & multiplexer migration path (decided 2026-12-10):**
+  Keep the stack cleanly separated into three independently swappable layers:
+  1. **Pi stack** (`~/.pi*`, guards, `personal-skills/`, OpenSpec) — stable, multiplexer-agnostic core.
+  2. **Multiplexer** — keep Herdr TUI running for now without investing in TUI-only plugins/configs;
+     when ready to move off Herdr TUI, swap only the thin `herdr-worker` / `herdr-ops` adapter to:
+     - **Zellij** (top longevity choice: MIT Rust, native OSC 7501 Inbox that reads Pi 1.1+
+       `PI_PROGRAM_STATUS` out of the box, `zellij action` CLI, first-party `zellij web` client,
+       plus experimental `COLLIE_MUX=zellij`), paired with `turn-signal.ts`;
+     - **`tuios`** (if preferring TUI-native multi-agent primitives like `ask-agent`/`start-agent`); or
+     - **`herdr-core` + `Herdr.app` / Rex** (if deciding later to move to a native GUI + official
+       mobile app once `herdr-core` matures past v0.1 or Rex's Windows app leaves alpha).
+  3. **Mobile UI** — trial `ColliePWA` first (`COLLIE_MUX=herdr`); keep it across multiplexer
+     swaps or replace independently with `zellij web`, Herdr Mobile, or Rex Mobile if needed.
 - **Lessons from the first real slice (2026-12-09):**
   - *Done 2026-12-10:* Orchestrator prompt updated for **fresh worker per child change**,
     **dependency pass at propose time**, and **lean briefs** (pointing at `tasks.md`/`design.md`
