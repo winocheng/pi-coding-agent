@@ -360,6 +360,30 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.
       *(Checked 2026-12-08: still 404.)*
 
+### Applying repo updates on the target machine
+
+Because `pi-orch`, `herdr-worker`, `AGENTS.md`, `APPEND_SYSTEM.md`, `role-guard.ts`,
+`bash-decision-guard.ts`, and `personal-skills/` are all **symlinked** into `~/.local/bin` and
+`~/.pi*`, pulling new commits updates them in place:
+
+```bash
+cd "$REPO_ROOT"
+git pull --ff-only
+```
+
+Then pick up the changes in live sessions:
+
+1. **Shell wrappers (`herdr-worker`, `pi-orch`):** take effect immediately on the next
+   invocation (no restart needed). Confirm `herdr-worker watch-cmd` prints the fail-closed
+   command.
+2. **Extensions (`bash-decision-guard.ts`, `role-guard.ts`) and standing rules (`AGENTS.md`,
+   `APPEND_SYSTEM.md`):** already-open Pi panes cache extensions and system prompts at startup
+   — run `/reload` or restart open `pi` / `pi-orch` panes so they load the updated files.
+3. **Existing `pi-until` watches (e.g. the 12 h Neon gate watch):** watches snapshot their
+   immutable instruction/condition at arm time. Cancel any old ungated 12 h watch
+   (`until({action: "cancel", id: "<id>"})`) and re-arm it with a zero-token shell `condition`
+   gate per [`../herdr-multiplexer-v2/RESEARCH-until-interval-anomaly.md`](../herdr-multiplexer-v2/RESEARCH-until-interval-anomaly.md).
+
 ---
 
 ## 3. Troubleshooting

@@ -33,6 +33,17 @@ Standing rules for every session. Procedures live in the named skills; this file
   instruction per step, and preserved facts and literals.
 - This applies to prose written for people, not to code, comments, or tool output.
 
+## Long-running watches (`pi-until`)
+
+- `pi-until` caps `intervalSeconds` at `86400` (24 h) and `timeoutSeconds` at `2000000` (~23 d).
+- For cadences longer than 24 h, **never** wake the LLM on a shorter interval to check the clock.
+  Pass a shell `condition` gate to `action: "repeat"` (or `action: "start"` for one-shot) that
+  compares a durable date/epoch cursor and exits `1` until due — `pi-until` evaluates the shell
+  gate silently with zero LLM tokens.
+- For indefinite or reboot-proof schedules (> 23 d), use a system `cron` job or `systemd` timer.
+- Always read the returned watch `id` and echoed interval from the tool result; never assume a
+  custom `id` or unclamped interval took effect.
+
 ## Act and verify
 
 - Act, don't describe: execute with tools and verify the result.

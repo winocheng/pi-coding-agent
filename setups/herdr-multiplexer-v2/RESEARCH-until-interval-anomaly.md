@@ -39,22 +39,45 @@ no stray wakes fired).
 - **First wake lands minutes after arming**, regardless of interval (stable per-watch
   phase). Do not assume "first check = one interval from now".
 
-## Cause: unknown, two candidates
+## Cause: resolved from `pi-until` source (2026-12-10)
 
-The agent cannot see the raw JSON it emitted, only the tool results. So this note
-records the observation, not a verdict.
+Inspection of `joelhooks/pi-until` (`src/command.ts:74-80` and `src/command.ts:249`) confirms
+the root cause and a much cleaner fix:
 
-1. **Model-side anchoring.** After the first typo, generation may have locked onto the
-   token sequence `43200`. Retrying "harder" (digit-by-digit, exponent form, 432001)
-   kept reproducing it. This fits a repetition attractor more than a schema bug.
-2. **Harness-side coercion.** Some layer between model and tool may normalize or
-   rewrite the field. Less likely — `timeoutSeconds` passed through untouched — but not
-   excludable from inside the session.
+1. **Hard schema cap (`maximum: 86_400`).** `untilParameters` defines `intervalSeconds` with
+   `minimum: 1, maximum: 86_400` (24 hours) and `timeoutSeconds` with `maximum: 2_000_000`
+   (~23.1 days). Passing `432000` (5 days) violates the schema; the model had anchored on its
+   earlier `43200` typo within the valid range.
+2. **Built-in zero-token shell `condition` gate on `repeat`.** `recurringCommandFrom` calls
+   `gateFrom(params, context, false)` — meaning `action: "repeat"` accepts an optional
+   side-effect-free shell `condition`. While `condition` exits non-zero, `pi-until` skips the
+   follow-up silently (**zero LLM wakes, zero tokens**). The agent only wakes when `condition`
+   exits `0`.
 
-A future study could capture the emitted tool-call JSON (RPC mode or session logs) and
-compare it with the start result. That would separate the two candidates.
+### Recommended zero-token 5-day pattern
 
-## Workaround that shipped
+Replace the ungated 12 h no-op wake with a gated `repeat` (e.g., `intervalSeconds: 86400` or
+`3600`, `timeoutSeconds: 2000000`) whose shell `condition` checks the durable cursor in
+`CONFIGURATION_GUIDE.md`:
+
+```bash
+last=$(grep -oE 'Status checked [0-9]{4}-[0-9]{2}-[0-9]{2}' CONFIGURATION_GUIDE.md | tail -n1 | awk '{print $3}')
+[ -n "$last" ] && [ $(( ($(date +%s) - $(date -d "$last" +%s)) / 86400 )) -ge 5 ]
+```
+
+- Days 1–4: the shell gate exits `1` silently (0 tokens).
+- Day 5: exits `0` → wakes the agent once → agent checks the Neon gate and updates
+  `Status checked <today>` → silent again for the next 4 days.
+- For one-shot multi-day alarms (< 23 days): `action: "start"` with
+  `condition: "[ $(date +%s) -ge <target_epoch> ]"` and `intervalSeconds: 3600` (or `86400`).
+- For indefinite / reboot-proof schedules (> 23 days): use a Debian `cron` job or `systemd`
+  timer instead of a session-owned `pi-until` watch.
+
+This pattern is now encoded as a standing rule in
+[`../../pi-single-agent/AGENTS.md`](../../pi-single-agent/AGENTS.md) so every `pi` and
+`pi-orch` session applies it automatically.
+
+## Previous workaround (superseded)
 
 Stop fighting the parameter. Accept the interval the tool actually sets, and move the
 real cadence into the **immutable instruction** plus a **durable cursor**:

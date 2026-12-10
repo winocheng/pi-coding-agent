@@ -140,10 +140,10 @@ cmd_watch_cmd() {
   local target="${1:-}" prev_seq="${2:-}"
   [[ -n "$target" && -n "$prev_seq" ]] || die "usage: herdr-worker watch-cmd <name> <prev_seq>"
 
-  # Prints a single shell command for pi-until:
-  # Exits 0 when the worker finishes a new turn, enters blocked state, or exits.
+  # Prints a single shell command for pi-until (fail-closed on transient CLI/socket errors):
+  # Exits 0 only when the worker finishes a new turn, enters blocked state, or explicitly no longer exists.
   cat <<EOF
-info=\$(herdr agent get '$target' 2>/dev/null) || exit 0; status=\$(printf '%s' "\$info" | jq -r '.result.agent.agent_status // .result.agent.status // .result.status // "unknown"'); seq=\$(printf '%s' "\$info" | jq -r '(.result.agent.state_change_seq // .result.agent.completion_seq // .result.completion_seq // 0) | tostring'); [ "\$status" = "blocked" ] && exit 0; { [ "\$status" = "idle" ] || [ "\$status" = "done" ]; } && [ "\$seq" != "$prev_seq" ] && [ "\$seq" != "0" ] && exit 0; exit 1
+if ! info=\$(herdr agent get '$target' 2>&1); then printf '%s' "\$info" | grep -qiE 'not.?found|not.?running|no such|unknown agent' && exit 0; exit 1; fi; status=\$(printf '%s' "\$info" | jq -r '.result.agent.agent_status // .result.agent.status // .result.status // empty' 2>/dev/null) || exit 1; seq=\$(printf '%s' "\$info" | jq -r '(.result.agent.state_change_seq // .result.agent.completion_seq // .result.completion_seq // 0) | tostring' 2>/dev/null) || exit 1; [ "\$status" = "blocked" ] && exit 0; case "\$seq" in ''|0|*[!0-9]*) exit 1 ;; esac; { [ "\$status" = "idle" ] || [ "\$status" = "done" ]; } && [ "\$seq" != "$prev_seq" ] && exit 0; exit 1
 EOF
 }
 
