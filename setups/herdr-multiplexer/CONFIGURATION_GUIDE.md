@@ -734,7 +734,7 @@ re-install was needed.
 **New open tasks**
 
 - ColliePWA trial (Step 9): needs Tailscale (`serve`, never `funnel`) and `AltanS/collie`;
-  neither is installed yet; phone pairing required. Scope decision pending with the owner.
+  neither is installed yet; phone pairing required. **Parked by owner decision 2026-12-10.**
 - Still parked: counts-check script; review-throughput sampling trade-off.
 
 ---
