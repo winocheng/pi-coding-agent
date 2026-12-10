@@ -694,7 +694,56 @@ planned-upgrades section; not implemented yet.
 
 ---
 
-*Last updated: 2026-12-09 (latest) — recorded the first real OpenSpec slice (roadmap child
+## 14. Update round 2026-12-10: applied and verified
+
+Review-round commits `37dc05b`, `4359a22`, `5f9cd56`, `7b51a82` landed in the repo. All changed
+files are symlinked into the profiles, so `git pull` applied them in place; no re-linking or
+re-install was needed.
+
+**Applied changes**
+
+- `herdr-worker watch-cmd` is now **fail-closed**: transient CLI/socket/jq errors exit 1; it
+  wakes only on a real new turn, `blocked`, or an explicit agent-gone error. Verified live in
+  four cases: working pane → 1; nonexistent agent → 0; idle pane with stale baseline → 0;
+  idle pane with current baseline → 1.
+- Orchestrator prompt: fresh worker per child change, dependency pass at propose time, lean
+  briefs pointing at artifacts. Worker prompt: explicit environment-mutation rule (ask via
+  `STATUS: NEEDS_INPUT` before machine-level tooling changes; report approved ones).
+- Shared `AGENTS.md`: new **Long-running watches** section — never wake the LLM on a short
+  interval to check a clock; use a zero-token shell `condition` gate; cron/systemd beyond
+  ~23 days; always read the returned watch id and echoed interval.
+- Design: Step 9 gains the **ColliePWA mobile trial** (supersedes the earlier Herdr UI /
+  gitview-lazygit trial idea); an "Applying repo updates" procedure; and the decided
+  **3-layer migration path** (Pi stack / multiplexer / mobile UI independently swappable).
+
+**Live-session pickup**
+
+- Idle panes reloaded by submitting `/reload` through `herdr agent prompt`; three panes showed
+  the "Reloaded … context files" confirmation. The deepGM orchestrator pane showed no
+  confirmation because its TUI was scrolled up (reads capture from the scroll position); a
+  functional check confirmed the new prompt: it quoted the fresh-worker-per-child-change rule
+  verbatim. Lesson: verify reloads functionally or via the session JSONL when the pane scroll
+  position hides notifications.
+- This recording session still needs a manual `/reload` (or restart) to pick up the new
+  `AGENTS.md` watch rules.
+- The v2 session's ungated 12 h Neon gate watch is **not in this session** and cannot be
+  cancelled from here. Handoff: in the v2 session, cancel it and re-arm as a gated `repeat`
+  with the zero-token 5-day cursor condition from
+  `../herdr-multiplexer-v2/RESEARCH-until-interval-anomaly.md`.
+
+**New open tasks**
+
+- ColliePWA trial (Step 9): needs Tailscale (`serve`, never `funnel`) and `AltanS/collie`;
+  neither is installed yet; phone pairing required. Scope decision pending with the owner.
+- Still parked: counts-check script; review-throughput sampling trade-off.
+
+---
+
+*Last updated: 2026-12-10 — applied and verified the review round (fail-closed watch-cmd,
+tightened prompts, watch rules in AGENTS.md, ColliePWA trial + 3-layer migration path in the
+design); reloaded idle panes; recorded the v2 Neon-watch re-arm handoff.*
+
+*Earlier (2026-12-09) — recorded the first real OpenSpec slice (roadmap child
 3.1): delivery record, independent verification, and the orchestrator's reflection, without
 project-specific names. Remaining reflection follow-ups parked as planned work in the design.*
 
