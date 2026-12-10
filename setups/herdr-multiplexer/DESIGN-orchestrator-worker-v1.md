@@ -410,19 +410,20 @@ Then pick up the changes in live sessions:
 
 ## 4. Planned v2 Upgrades (Keep Out of v1)
 
-- **Lessons from the first real slice (2026-12-09, parked by owner decision):**
-  - Orchestrator prompt: spawn a **fresh worker per child change** (context accumulation is
-    the scaling limit); add a **dependency pass at propose time** to task ordering; keep
-    briefs lean by pointing at `tasks.md`/`design.md` instead of re-asserting boundaries the
-    guard already enforces.
-  - Worker prompt: explicit **environment-mutation rule** — machine-level tooling changes
-    are reported, and destructive ones approved first (the gray zone beyond "code and config").
-  - `herdr-worker watch-cmd`: **fail closed** on herdr CLI errors; wake only on real
-    completion or `agent_not_found`, not on any CLI outage.
-  - **Counts-check script**: assert capability/delivery/archive counts from
+- **Lessons from the first real slice (2026-12-09):**
+  - *Done 2026-12-10:* Orchestrator prompt updated for **fresh worker per child change**,
+    **dependency pass at propose time**, and **lean briefs** (pointing at `tasks.md`/`design.md`
+    instead of repeating guard-enforced boundaries).
+  - *Done 2026-12-10:* Worker prompt updated with an explicit **environment-mutation rule**
+    (ask via `STATUS: NEEDS_INPUT` before altering machine-level tooling; report approved
+    changes in `WORKER RESULT`).
+  - *Done 2026-12-10:* `herdr-worker watch-cmd` updated to **fail closed** on transient CLI,
+    socket, or `jq` errors (wakes on exit only when Herdr reports agent gone).
+  - *Still parked:* **Counts-check script** — assert capability/delivery/archive counts from
     `openspec list --json` + `ls` so bookkeeping verification is mechanical, not grep-sweeps.
-  - Review throughput: consider full review at group boundaries with sampled review inside
-    groups only if review becomes the bottleneck; keep full review for trust-critical code.
+  - *Still parked:* Review throughput — consider full review at group boundaries with sampled
+    review inside groups only if review becomes the bottleneck; keep full review for
+    trust-critical code.
 - **Turn-signal Pi extension (`turn-signal.ts`, no upstream forks):** If stale
   `state_change_seq` wakes, truncated `herdr agent read --lines 100` outputs, or invisible
   `ctx.ui.confirm`/`ask_user_question` dialogs become annoying in daily use, add a small

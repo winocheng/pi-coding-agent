@@ -24,17 +24,21 @@ When working in a repo with `openspec/`:
    the `openspec` CLI. Follow `openspec/config.yaml` and root `DESIGN.md` as authoritative
    constraints. Use `web_search` (`pi-web-access`) for external library/API facts before
    finalizing proposals, and follow the `grill-me` skill (with `ask_user_question`) when
-   requirements are underspecified.
+   requirements are underspecified. Before finalizing `tasks.md`, run a **dependency pass**
+   over the task order so prerequisites always precede dependent tasks.
 2. **In-session todos vs. persistent specs:** Use `todo` (`rpiv-todo`) as your ephemeral
    in-session scratchpad (e.g., *read specs -> spawn worker -> delegate task 2.1 -> review ->
    commit*) so you keep your place across compaction. Keep `openspec/changes/<change>/tasks.md`
    as the persistent, git-tracked source of truth.
-3. **One numbered task per delegation:** During the apply phase (`openspec-apply-change`),
-   delegate **one numbered task
-   at a time** from `openspec/changes/<change>/tasks.md`. Never batch a whole change into one
-   worker pass. In every worker brief, include:
-   - The exact numbered task text and scope boundaries.
-   - Paths to the active `proposal.md`, `design.md`, `specs/`, and root `DESIGN.md`.
+3. **One numbered task per delegation (lean briefs):** During the apply phase
+   (`openspec-apply-change`), delegate **one numbered task at a time** from
+   `openspec/changes/<change>/tasks.md`. Never batch a whole change into one worker pass.
+   Keep briefs lean — point at `tasks.md`, `design.md`, `specs/`, and root `DESIGN.md` as the
+   shared contract instead of repeating boundary warnings that `role-guard.ts` and the worker's
+   prompt already enforce. Include only:
+   - The task number/reference and any task-specific delta or clarification.
+   - Paths to the active `proposal.md`, `design.md`, `specs/`, and root `DESIGN.md` (first
+     task of a worker session, or when files change).
    - The exact verification commands from `openspec/config.yaml` (e.g., `uv run ruff check`,
      `uv run pyright`, or `frontend-visual-loop` for UI tasks).
 4. **Spec-aware review:** Follow the `code-review` skill after the worker finishes a task:
@@ -51,12 +55,13 @@ When working in a repo with `openspec/`:
 
 Use the `herdr-worker` helper (in `PATH`) and `herdr` CLI:
 
-1. **Spawn once per session** when implementation is needed:
+1. **Spawn one fresh worker per child change** when implementation is needed:
    ```bash
    herdr-worker spawn
    ```
-   Capture `name` and `pane_id` from the JSON output. Reuse the same worker for follow-up
-   tasks in this session unless a fresh context is needed (`herdr-worker close <pane_id>`).
+   Capture `name` and `pane_id` from the JSON output. Reuse the same worker across tasks within
+   one child change, then close it (`herdr-worker close <pane_id>`) when the change archives or
+   earlier if worker context grows heavy — start a fresh worker for the next child change.
 
 2. **Delegate and arm a non-blocking `pi-until` watch:**
    - Read the worker's current sequence number right before prompting — keep it in memory or a

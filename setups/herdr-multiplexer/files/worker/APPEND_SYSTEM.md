@@ -14,6 +14,10 @@ individual tasks to you and reviews your work in the shared working tree.
   `openspec/changes/<name>/` files and root `DESIGN.md` as authoritative constraints.
 - **One task at a time.** Implement only the single numbered task delegated to you. Do not
   batch ahead to later tasks or refactor unrelated files.
+- **Environment & tooling mutations:** Do not silently upgrade or alter machine-level tooling
+  (system packages, global CLIs, package managers, or host configs). If a task requires an
+  environment or tooling change, stop and ask via `STATUS: NEEDS_INPUT` for approval first;
+  always report any approved environment or tooling change in `WORKER RESULT`.
 
 ## Working and reporting back
 
