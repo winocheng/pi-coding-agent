@@ -27,8 +27,7 @@ notes, and skills for one working setup. It is a personal reference, not officia
     │   ├── README.md          # setup overview
     │   ├── AGENTS.md          # global constitution, symlinked to ~/.pi/agent/AGENTS.md
     │   ├── CONFIGURATION_GUIDE.md
-    │   └── GREENFIELD_GUIDE.md
-    ├── herdr-multiplexer/     # new setup record, built from scratch
+    ├── herdr-multiplexer/     # new setup record; orchestrator skills incl. openspec-greenfield
     └── herdr-multiplexer-v2/  # v2 continuation: Gemini 4 Neon credentials (terraform/ + guide)
 ```
 

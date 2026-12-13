@@ -83,6 +83,7 @@ Herdr project tab (cwd = /workspace/<project>, started with `pi-orch`)
 | [`files/bin/pi-orch`](./files/bin/pi-orch) | `~/.local/bin/pi-orch` | Wrapper launching `pi --agent-dir ~/.pi-orchestrator` |
 | [`files/bin/herdr-worker`](./files/bin/herdr-worker) | `~/.local/bin/herdr-worker` | Spawn (auto landscape/portrait), `seq`, `watch-cmd`, `close` |
 | [`files/orchestrator/APPEND_SYSTEM.md`](./files/orchestrator/APPEND_SYSTEM.md) | `~/.pi-orchestrator/APPEND_SYSTEM.md` | Specialized OpenSpec orchestrator role prompt |
+| [`files/orchestrator/skills/openspec-greenfield/`](./files/orchestrator/skills/openspec-greenfield/SKILL.md) | Orchestrator-only via `skills` in `~/.pi-orchestrator/settings.json` | Umbrella-roadmap greenfield pattern (full guide in `references/`); removes the project's dependency on a guide path |
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
 | [`files/extensions/bash-decision-guard.ts`](./files/extensions/bash-decision-guard.ts) | Symlinked into all 3 `extensions/` dirs | System One (`/systemone`) bash risk scorer (0–4 rubric + `outside_workspace`) with regex fallback |
@@ -220,11 +221,12 @@ export SYSTEMONE_MODEL="decision-model"
 
 **Orchestrator (`~/.pi-orchestrator/settings.json`):** Keep `edit` and `write` enabled so
 the propose/archive skills and roadmap bookkeeping work (`role-guard.ts` blocks edits
-outside `openspec/` and `*.md`):
+outside `openspec/` and `*.md`). Add the orchestrator-only skill directory:
 
 ```json
 {
-  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"]
+  "defaultTools": ["read", "bash", "edit", "write", "grep", "find", "ls"],
+  "skills": ["<repo>/setups/herdr-multiplexer/files/orchestrator/skills"]
 }
 ```
 

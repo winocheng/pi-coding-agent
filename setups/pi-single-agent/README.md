@@ -17,8 +17,11 @@ The configuration guide sets up:
 - Project skills under `.pi/skills/` and personal skills under [`personal-skills/`](./personal-skills/README.md)
 - OpenSpec for spec-driven planning
 
-Read [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) for the full setup. Read
-[`GREENFIELD_GUIDE.md`](./GREENFIELD_GUIDE.md) to start a new project from scratch.
+Read [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) for the full setup. To start a new
+project from scratch, use the orchestrator's `openspec-greenfield` skill; its full guide moved
+to
+[`umbrella-roadmap-pattern.md`](../herdr-multiplexer/files/orchestrator/skills/openspec-greenfield/references/umbrella-roadmap-pattern.md)
+(2026-12-10).
 
 ## Skill locations after the repo refactor
 

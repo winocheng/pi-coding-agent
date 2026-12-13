@@ -44,7 +44,8 @@ context: |
 
 # --- greenfield mode: umbrella-roadmap bookkeeping -------------------------------
 # Added 2026-10-05 after adopting OpenSpec on a from-nothing project. See
-# setups/pi-single-agent/GREENFIELD_GUIDE.md -> "Archive bookkeeping the CLI will not do for you".
+# setups/herdr-multiplexer/files/orchestrator/skills/openspec-greenfield/references/umbrella-roadmap-pattern.md
+# -> "Archive bookkeeping the CLI will not do for you".
 # This key is read by `openspec instructions <apply|archive> --json` and injected
 # into the bundled workflow as `operationGuidance`, so it needs no edits to the
 # generated files under .pi/ and it survives `openspec update`.

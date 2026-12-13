@@ -492,7 +492,8 @@ context: |
 ```
 
 For the umbrella-change workflow that starts a project from nothing with OpenSpec, see
-[`GREENFIELD_GUIDE.md`](./GREENFIELD_GUIDE.md).
+the orchestrator's `openspec-greenfield` skill; the guide moved 2026-12-10 to
+[`umbrella-roadmap-pattern.md`](../herdr-multiplexer/files/orchestrator/skills/openspec-greenfield/references/umbrella-roadmap-pattern.md).
 
 ---
 

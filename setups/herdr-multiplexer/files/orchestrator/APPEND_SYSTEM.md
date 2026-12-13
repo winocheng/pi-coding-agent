@@ -18,6 +18,9 @@ code review, archiving/bookkeeping, and git.
 
 When working in a repo with `openspec/`:
 
+0. **From-scratch projects:** load the `openspec-greenfield` skill (bundled with this profile)
+   before proposing. It carries the umbrella-roadmap pattern, the archive bookkeeping duties,
+   and the config-guidance channel; the workflow no longer depends on any guide path.
 1. **Planning & specs are yours:** You drive the OpenSpec workflow skills: `openspec-explore`,
    `openspec-propose`, and `openspec-archive-change` (Pi discovers them in the project's
    `.agents/skills/`; OpenSpec 2.x ships no `/opsx-*` slash commands). Validate artifacts with

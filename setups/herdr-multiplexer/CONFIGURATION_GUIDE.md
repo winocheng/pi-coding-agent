@@ -739,7 +739,33 @@ re-install was needed.
 
 ---
 
-*Last updated: 2026-12-10 — applied and verified the review round (fail-closed watch-cmd,
+## 15. Greenfield pattern bundled as an orchestrator skill (2026-12-10)
+
+The umbrella-roadmap workflow no longer depends on a guide path in any project file.
+
+- `GREENFIELD_GUIDE.md` moved (git mv) into
+  `files/orchestrator/skills/openspec-greenfield/references/umbrella-roadmap-pattern.md`.
+  A new distilled `SKILL.md` (validator: OK) carries the loop, roles, bookkeeping duties,
+  invariants, and the 2.x reading key, and points at the reference for the paste-ready config
+  block and examples.
+- Orchestrator-only bundling: `~/.pi-orchestrator/settings.json` gains
+  `"skills": ["<repo>/setups/herdr-multiplexer/files/orchestrator/skills"]` (pi discovers
+  extra skill directories from user settings). Verified: `pi-orch` names and quotes the skill;
+  the worker answers **no** when asked if it has it; plain pi is unaffected.
+- Orchestrator `APPEND_SYSTEM.md` gains step 0: load `openspec-greenfield` before proposing in
+  from-scratch repos.
+- The project clone's `AGENTS.md` now references the skill instead of the old repo path.
+  Repo-side references updated: root README tree, pi-single-agent README and guide links,
+  and the `openspec/config.yaml` comment.
+- Live orchestrator pane reloaded and confirmed the skill is available ("Yes").
+
+---
+
+*Last updated: 2026-12-10 (later) — bundled the greenfield umbrella-roadmap pattern as the
+orchestrator-only `openspec-greenfield` skill; guide moved into its references; project and
+repo references now point at the skill; discovery verified per profile.*
+
+*Earlier (2026-12-10) — applied and verified the review round (fail-closed watch-cmd,
 tightened prompts, watch rules in AGENTS.md, ColliePWA trial + 3-layer migration path in the
 design); reloaded idle panes; recorded the v2 Neon-watch re-arm handoff.*
 
