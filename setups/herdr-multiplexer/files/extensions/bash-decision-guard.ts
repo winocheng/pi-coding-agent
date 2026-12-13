@@ -19,7 +19,8 @@
  * Behavior by profile:
  *   - Layer 1a (0 ms): quote-aware hard block ONLY for catastrophic unquoted commands
  *     (rm -rf /, mkfs, dd if=, shutdown/reboot/poweroff).
- *   - Layer 1b (0 ms): fast-path allow for single or &&/;-chained read-only commands.
+ *   - Layer 1b (0 ms): fast-path allow for single or &&/;-chained read-only commands,
+ *     plus in-workspace `cd`/`git add`/`git commit` for non-worker roles.
  *   - Layer 2 (~50–600 ms): System One scoring with trusted user-request context:
  *       * < warnThreshold     -> silent ALLOW
  *       * warn..confirm       -> ALLOW + non-blocking `ctx.ui.notify(..., "warning")`
@@ -28,6 +29,7 @@
  */
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { resolve } from "node:path";
 
 const DEFAULT_BASE_URL = "https://token-plan.ap-southeast-1.maas.aliyuncs.com/compatible-mode/v1";
 const DEFAULT_MODEL = "decision-model";
@@ -52,6 +54,11 @@ const SAFE_SEGMENT_RE =
 
 const SAFE_ORCH_SEGMENT_RE =
 	/^herdr\s+agent\s+prompt\b|^herdr-worker\s+spawn\b/;
+
+// Routine in-workspace git writes (reversible, role-sanctioned for non-workers).
+// Excludes repo-redirecting flags and history rewriting.
+const SAFE_GIT_WRITE_SEGMENT_RE = /^git\s+(add|commit)\b/;
+const GIT_WRITE_UNSAFE_FLAG_RE = /\s(-C|--git-dir|--work-tree|--amend)(\s|=|$)/;
 
 // Unconditional Layer-1 hard blocks (0 ms, evaluated AFTER stripping quoted payloads & heredocs).
 const HARD_BLOCK_RULES: Array<{ label: string; pattern: RegExp }> = [
@@ -196,7 +203,7 @@ function splitTopLevelChain(cmd: string): string[] | undefined {
 	return parts;
 }
 
-function isFastPathSafe(cmd: string, isWorker: boolean): boolean {
+function isFastPathSafe(cmd: string, isWorker: boolean, cwd: string): boolean {
 	// Never fast-path commands that contain redirections, subshells, or newlines.
 	const unquoted = stripQuotedAndHeredocs(cmd);
 	if (UNSAFE_FAST_META_RE.test(unquoted)) {
@@ -219,6 +226,14 @@ function isFastPathSafe(cmd: string, isWorker: boolean): boolean {
 	return segments.every((seg) => {
 		if (SAFE_SEGMENT_RE.test(seg)) return true;
 		if (!isWorker && SAFE_ORCH_SEGMENT_RE.test(seg)) return true;
+		if (!isWorker && SAFE_GIT_WRITE_SEGMENT_RE.test(seg) && !GIT_WRITE_UNSAFE_FLAG_RE.test(seg)) return true;
+		if (!isWorker) {
+			const cd = seg.match(/^cd\s+("[^"]+"|'[^']+'|\S+)$/);
+			if (cd) {
+				const target = resolve(cwd, cd[1].replace(/^["']|["']$/g, ""));
+				if (target === cwd || target.startsWith(cwd + "/")) return true;
+			}
+		}
 		return false;
 	});
 }
@@ -393,7 +408,7 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		// Layer 1b: fast-path allow for single or chained read-only commands (0 ms).
-		if (isFastPathSafe(cmd, worker)) {
+		if (isFastPathSafe(cmd, worker, ctx.cwd)) {
 			return undefined;
 		}
 

@@ -761,7 +761,40 @@ The umbrella-roadmap workflow no longer depends on a guide path in any project f
 
 ---
 
-*Last updated: 2026-12-10 (later) — bundled the greenfield umbrella-roadmap pattern as the
+## 16. Fast path for role-sanctioned git writes (2026-12-10)
+
+**False alarm fixed.** The orchestrator's archive-bookkeeping chain
+(`cd <project> && git add -A openspec/ && git commit -q -m "…"`) required approval: routine
+in-workspace git writes were not in the read-only fast path, so the chain went to the scorer,
+which rates commits mid-risk with unstable confidence.
+
+**Fix (guard + suite parity copy):** for non-worker roles, Layer 1b now also fast-paths
+
+- `cd <path>` segments whose resolved target equals or lies inside `ctx.cwd`,
+- `git add …` and `git commit …` segments without `-C`, `--git-dir`, `--work-tree`, or
+  `--amend`.
+
+Still excluded: the worker role (role-guard blocks worker git writes independently),
+out-of-workspace `cd` targets, repo-redirecting flags, history rewriting, and any
+redirection/subshell/newline. The owner's exact command now returns Layer-1 ALLOW with
+`cwd` set to the project; the sibling-repo variant still scores CONFIRM (outside 97%).
+
+**Suite:** five new cases (50 total): orch archive chain and general git write ALLOW at L1;
+`--amend` and worker chain go to the API; sibling-repo commit CONFIRM. Two expectations were
+recalibrated to the review round's bands (CONFIRM now needs score ≥ 2.8, outside ≥ 85%, or
+score ≥ 2.2 with confidence < 0.5; the suite's `classify` mirrors the guard). Live run:
+**50/50 PASS**, parity 0 mismatches.
+
+**Pickup:** idle panes reloaded via `/reload`. The hoi-toi orchestrator pane was mid-turn and
+this recording session still needs a manual `/reload` to load the new guard.
+
+---
+
+*Last updated: 2026-12-10 (latest) — fast-pathed role-sanctioned in-workspace git writes
+(cd/add/commit for non-workers) after the archive-bookkeeping false alarm; suite grown to 50
+cases, 50/50 live; expectations recalibrated to the review round's confirm bands.*
+
+*Earlier (2026-12-10) — bundled the greenfield umbrella-roadmap pattern as the
 orchestrator-only `openspec-greenfield` skill; guide moved into its references; project and
 repo references now point at the skill; discovery verified per profile.*
 
