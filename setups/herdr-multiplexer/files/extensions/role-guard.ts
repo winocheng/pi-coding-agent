@@ -25,14 +25,58 @@ interface GuardRule {
 
 const COMMON_DANGEROUS_RULES: GuardRule[] = [
 	{
-		pattern: /(^|[;&|\s])rm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+\/(\s|$)/,
+		pattern: /(^|[;&|]\s*)rm\s+-[a-zA-Z]*r[a-zA-Z]*f[a-zA-Z]*\s+\/(\s|$)/,
 		reason: "Refusing destructive root deletion.",
 	},
 	{
-		pattern: /(^|[;&|\s])(mkfs|dd\s+if=|shutdown|reboot|poweroff)\b/,
+		pattern: /(^|[;&|]\s*)(mkfs(\.[a-z0-9]+)?\b|dd\s+if=|(shutdown|reboot|poweroff)\b)/,
 		reason: "Refusing destructive system command.",
 	},
 ];
+
+// Shell evaluators execute quoted payloads, so quoted text is code again when one is present.
+const SHELL_EVALUATOR_RE = /\b(bash|sh|zsh|dash|eval|python3?|node|perl)\s+(-c|-e)\b/;
+
+/** Strip single/double-quoted strings and heredoc bodies so payload words are not commands. */
+function stripQuotedAndHeredocs(cmd: string): string {
+	const lines = cmd.split("\n");
+	const kept: string[] = [];
+	let heredocEnd: string | undefined;
+	for (const line of lines) {
+		if (heredocEnd !== undefined) {
+			if (line.trim() === heredocEnd) heredocEnd = undefined;
+			continue;
+		}
+		const hd = line.match(/<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/);
+		if (hd) heredocEnd = hd[1];
+		kept.push(line);
+	}
+	const joined = kept.join("\n");
+	let out = "";
+	let quote: "'" | '"' | undefined;
+	for (let i = 0; i < joined.length; i++) {
+		const ch = joined[i];
+		if (quote === "'") {
+			if (ch === "'") quote = undefined;
+			continue;
+		}
+		if (quote === '"') {
+			if (ch === "\\" && i + 1 < joined.length) {
+				i++;
+				continue;
+			}
+			if (ch === '"') quote = undefined;
+			continue;
+		}
+		if (ch === "'" || ch === '"') {
+			quote = ch;
+			out += " ";
+			continue;
+		}
+		out += ch;
+	}
+	return out;
+}
 
 const WORKER_BASH_RULES: GuardRule[] = [
 	{
@@ -112,8 +156,9 @@ function isWorkerBlockedEditPath(relPath: string): boolean {
 
 function checkRules(cmd: string, rules: GuardRule[]): string | undefined {
 	for (const rule of rules) {
-		if (rule.pattern.test(cmd)) {
-			return rule.reason;
+		const m = rule.pattern.exec(cmd);
+		if (m) {
+			return `${rule.reason} Matched: "${m[0].trim().slice(0, 60)}".`;
 		}
 	}
 	return undefined;
@@ -158,13 +203,16 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		const cmd = String(event.input.command ?? "");
-		const commonHit = checkRules(cmd, COMMON_DANGEROUS_RULES);
+		// Words inside quoted payloads are data, not commands — unless a shell
+		// evaluator (bash -c, eval, python -c, ...) executes them as code.
+		const scannable = SHELL_EVALUATOR_RE.test(cmd) ? cmd : stripQuotedAndHeredocs(cmd);
+		const commonHit = checkRules(scannable, COMMON_DANGEROUS_RULES);
 		if (commonHit) {
 			return { block: true, reason: commonHit };
 		}
 
 		const roleRules = role === "worker" ? WORKER_BASH_RULES : ORCHESTRATOR_BASH_RULES;
-		const roleHit = checkRules(cmd, roleRules);
+		const roleHit = checkRules(scannable, roleRules);
 		if (roleHit) {
 			return { block: true, reason: roleHit };
 		}

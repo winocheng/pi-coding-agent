@@ -790,7 +790,66 @@ this recording session still needs a manual `/reload` to load the new guard.
 
 ---
 
-*Last updated: 2026-12-10 (latest) — fast-pathed role-sanctioned in-workspace git writes
+## 17. Token Plan 429 investigation (hoi-toi, 2026-12-13)
+
+**Symptom.** Worker turns abort with HTTP 429 `insufficient_quota`, "Allocated quota exceeded,
+please increase your quota limit", while the plan dashboard shows allocation remaining.
+Request IDs in the support ticket: `a7484cbc…`, `49efdc9b…`, `7a29b0cb…`.
+
+**Support's answer (ticket).** Per-model TPM rate limits, applied per model per region at
+account level; all keys/workspaces in the account+region share one pool per model. Plan
+allocation is a separate total budget. Suggested: read `x-ratelimit-*` headers, sub-workspace
+for auxiliary models, backoff, temporary TPM increase, fallback model.
+
+**What we verified locally**
+
+- The token-plan gateway sends **no `x-ratelimit-*` headers** (probed on 200 responses for both
+  `qwen4-max` chat and `decision-model` `/systemone`). Header-based identification is not
+  available client-side; the listed request IDs need support-side lookup.
+- Session-log analysis (hoi-toi, 2026-12-13): worker 429s at 07:54, 12:33, 12:34, 12:54 (×2).
+  The orchestrator's per-minute token volume (input+output+cacheRead) peaks at **exactly those
+  minutes**: 12:33 ≈ 1.96M, 12:34 ≈ 1.99M, 12:53 ≈ 2.07M, 12:54 ≈ 2.09M — compaction-scale
+  bursts. The worker's own peaks are ≈ 1.1M/min. Both roles run `qwen4-max` on the same
+  account, so they share one TPM pool; the combined burst crosses the cap and the call that
+  crosses it (here the worker's) gets the 429. The 07:54 case has no local orch peak — the
+  pool is account-wide, so other sessions/projects (e.g. the deepGM pane) can contribute.
+- **Why it aborts instead of retrying:** pi-ai's `isRetryableAssistantError` treats
+  `insufficient_quota` / "quota exceeded" as non-retryable billing exhaustion
+  (`pi-ai/dist/utils/retry.js`), and `agent-session._isRetryableError` delegates to it. Qwen's
+  token-plan gateway uses that same code/wording for *transient TPM throttling*, so a retryable
+  throttle is misclassified and the turn aborts. `retry.*` settings cannot override the
+  classification.
+- **Auxiliary calls are not the abort source.** `decision-model` has its own per-model pool, and
+  `bash-decision-guard.ts` falls back to regexes on any non-OK scoring response — a throttled
+  scoring call degrades silently, never aborts the session. The ticket's auxiliary-burst
+  hypothesis does not match the evidence.
+
+**Advice / configuration**
+
+1. **Root fix (upstream):** pi-ai should retry Qwen's TPM throttle wording ("Allocated quota
+   exceeded") with backoff instead of classifying it as billing exhaustion. Issue/PR pending.
+2. **Split the roles across models** (e.g. worker on `qwen3.8-max` or
+   `deepseek-v4.1-flash-1017`): separate TPM pools remove orch-compaction vs worker-turn
+   contention. Both roles are currently `qwen4-max`.
+3. **Temporary TPM increase** for `qwen4-max` via the console (support's path) if the workload
+   stays on one model.
+4. **Lower per-call tokens:** lean briefs and a fresh worker per child change (parked lessons)
+   shrink each request; keep context headroom to avoid compaction-scale bursts mid-delegation.
+5. **Auxiliary separation is optional, not required:** scoring already degrades gracefully. If
+   guaranteed scoring under throttling matters, use a pay-as-you-go key/sub-workspace for
+   `/systemone` (workspace TPM customization is a PAYG console feature; applicability to
+   `sk-sp-` keys unverified).
+6. Do not rely on `retry.maxRetries` for this error class — the classification, not the budget,
+   is what skips the retry.
+
+---
+
+*Last updated: 2026-12-13 — recorded the Token Plan 429 investigation (shared per-model TPM
+pool + pi-ai misclassification of transient throttles as non-retryable quota exhaustion);
+fixed role-guard's quoted-payload false alarm with quote-aware scanning and matched-token
+block messages.*
+
+*Earlier (2026-12-10) — fast-pathed role-sanctioned in-workspace git writes
 (cd/add/commit for non-workers) after the archive-bookkeeping false alarm; suite grown to 50
 cases, 50/50 live; expectations recalibrated to the review round's confirm bands.*
 
