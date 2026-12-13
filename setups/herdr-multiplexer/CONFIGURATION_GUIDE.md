@@ -844,7 +844,39 @@ for auxiliary models, backoff, temporary TPM increase, fallback model.
 
 ---
 
-*Last updated: 2026-12-13 — recorded the Token Plan 429 investigation (shared per-model TPM
+## 18. Local fix for the 429 aborts: `qwen-429-reclassify.ts` (2026-12-13)
+
+No upstream PR needed. Pi's `message_end` hook is a chained transform whose replacement is
+written back **in place** into agent state before `agent-session`'s retry decision
+(`_lastAssistantMessage` is assigned after the extension emit). A small extension therefore
+reclassifies the throttle locally:
+
+- Matches only assistant error messages whose `errorMessage` contains Qwen's TPM throttle
+  wording ("Allocated quota exceeded") on a `qwen*` provider.
+- Returns `{ message: { ...m, errorMessage: "429 too many requests: transient per-model TPM
+  throttle …", originalErrorMessage: <original> } }` — retryable wording for pi-ai's
+  `RETRYABLE_PROVIDER_ERROR_PATTERN`, with the original preserved for audit.
+- Real allocation exhaustion uses different wording and stays non-retryable; retry budgets
+  (`retry.maxRetries`, default 3) still cap attempts.
+- Symlinked into all three profiles (design step 5).
+
+**Regression test** (`files/tests/qwen-429-retry/run.sh`): a fake openai-completions provider
+returns the Qwen 429 once, then a normal completion.
+
+- Control (extension absent): turn aborts with the 429, 1 request.
+- Fixed: turn retries with backoff and prints `OK`, 2 requests; session JSONL carries both the
+  reclassified `errorMessage` and `originalErrorMessage`.
+
+Remaining levers from §17 still apply (model split across roles, temporary TPM increase,
+leaner briefs): the fix makes throttles survivable, not absent.
+
+---
+
+*Last updated: 2026-12-13 (later) — added `qwen-429-reclassify.ts`: local `message_end`
+reclassification of Qwen TPM throttles so pi retries instead of aborting; regression test
+fixture added and green (control aborts, fixed retries to success).*
+
+*Earlier (2026-12-13) — recorded the Token Plan 429 investigation (shared per-model TPM
 pool + pi-ai misclassification of transient throttles as non-retryable quota exhaustion);
 fixed role-guard's quoted-payload false alarm with quote-aware scanning and matched-token
 block messages.*

@@ -87,6 +87,7 @@ Herdr project tab (cwd = /workspace/<project>, started with `pi-orch`)
 | [`files/worker/APPEND_SYSTEM.md`](./files/worker/APPEND_SYSTEM.md) | `~/.pi-worker/APPEND_SYSTEM.md` | Single-task OpenSpec worker role prompt |
 | [`files/extensions/role-guard.ts`](./files/extensions/role-guard.ts) | Symlinked into orchestrator & worker `extensions/` | Path-aware edit/write & bash guardrail (no-op for plain `pi`) |
 | [`files/extensions/bash-decision-guard.ts`](./files/extensions/bash-decision-guard.ts) | Symlinked into all 3 `extensions/` dirs | System One (`/systemone`) bash risk scorer (0–4 rubric + `outside_workspace`) with regex fallback |
+| [`files/extensions/qwen-429-reclassify.ts`](./files/extensions/qwen-429-reclassify.ts) | Symlinked into all 3 `extensions/` dirs | Reclassifies Qwen Token Plan TPM throttles (429 `insufficient_quota`) as retryable via `message_end`; regression test in `files/tests/qwen-429-retry/` |
 | [`files/bin/test-decision-guard.py`](./files/bin/test-decision-guard.py) | Run on target (no install) | 43-case calibration suite for the decision endpoint; 43/43 PASS on 2026-12-07 (see CONFIGURATION_GUIDE.md §8) |
 | [`../../personal-skills/`](../../personal-skills/README.md) | Assembled into `~/.pi/agent/skills/` via `install-skills.sh` | Shared personal skills (`herdr-multiplexer` bundle: all 7 skills) |
 
@@ -196,6 +197,11 @@ mkdir -p ~/.pi/agent/extensions
 ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi/agent/extensions/bash-decision-guard.ts
 ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi-orchestrator/extensions/bash-decision-guard.ts
 ln -sf "$REPO/files/extensions/bash-decision-guard.ts" ~/.pi-worker/extensions/bash-decision-guard.ts
+
+# Qwen Token Plan TPM-throttle retry fix (all 3 profiles; see CONFIGURATION_GUIDE.md §18)
+ln -sf "$REPO/files/extensions/qwen-429-reclassify.ts" ~/.pi/agent/extensions/qwen-429-reclassify.ts
+ln -sf "$REPO/files/extensions/qwen-429-reclassify.ts" ~/.pi-orchestrator/extensions/qwen-429-reclassify.ts
+ln -sf "$REPO/files/extensions/qwen-429-reclassify.ts" ~/.pi-worker/extensions/qwen-429-reclassify.ts
 ```
 
 Configure the System One endpoint in `~/.bashrc` (never commit keys into this repo):
