@@ -357,12 +357,18 @@ Run these follow-up checks on the target machine after pulling the latest guard/
       **Done 2026-12-08: curl-impersonate v2.4.2 installed; `fetchContent.curl` set to the
       chrome152 wrapper (absolute path); Chrome TLS/HTTP2 fingerprint verified via
       tls.peet.ws echo (CONFIGURATION_GUIDE.md §12).**
-- [ ] **Trial mobile UI with `ColliePWA` (`AltanS/collie` over Tailscale `serve`):**
+- [ ] **Trial mobile UI with `ColliePWA` (`AltanS/collie` over the existing Cloudflare Tunnel):**
       Herdr TUI customization is frozen (Herdr team focus moved to `herdr-core`/GUI). Instead,
-      trial `COLLIE_MUX=herdr collie start` over private `tailscale serve` (never `funnel`; set
-      `COLLIE_TRUSTED_USER`), pair on phone via home-screen PWA (`collie qr` + `collie pair`),
-      and evaluate: waiting-agent dashboard, Pi `ask_user_question`/`bash-decision-guard`
-      prompts on mobile, read-only git diff view, and push notifications.
+      trial `COLLIE_MUX=herdr COLLIE_SKIP_SERVE=1 collie start` behind this machine's existing
+      dashboard-managed `cloudflared` tunnel: add a public hostname pointing at
+      `http://127.0.0.1:8787`, lock it with a Cloudflare Access (Zero Trust) self-hosted app
+      policy admitting only the owner's identity, and set `COLLIE_ACCESS_TEAM` +
+      `COLLIE_ACCESS_AUD` so the bridge verifies the Access JWT itself (fail-closed).
+      `COLLIE_TRUSTED_USER` is inactive without Tailscale; Access + device pairing are the
+      gates. Pair on phone via home-screen PWA (`collie qr` + `collie pair`), and evaluate:
+      waiting-agent dashboard, Pi `ask_user_question`/`bash-decision-guard` prompts on mobile,
+      read-only git diff view, and push notifications. Procedure and trade-offs:
+      CONFIGURATION_GUIDE.md §19. Never expose the hostname without Access; no bypass rules.
 - [ ] **Re-check QwenCloud `/systemone` gateway later:** periodically test whether
       `https://token-plan.maas.qwencloudapi.com/compatible-mode/v1/systemone` stops returning
       404 so `SYSTEMONE_BASE_URL` can move off the legacy Singapore host.

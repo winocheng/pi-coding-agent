@@ -733,8 +733,9 @@ re-install was needed.
 
 **New open tasks**
 
-- ColliePWA trial (Step 9): needs Tailscale (`serve`, never `funnel`) and `AltanS/collie`;
-  neither is installed yet; phone pairing required. **Parked by owner decision 2026-12-10.**
+- ColliePWA trial (Step 9): **parked by owner decision 2026-12-10**; plan rewritten
+  2026-12-14 to use the existing Cloudflare Tunnel + Access instead of Tailscale (§19).
+  `AltanS/collie` still not installed; phone pairing required.
 - Still parked: counts-check script; review-throughput sampling trade-off.
 
 ---
@@ -872,7 +873,76 @@ leaner briefs): the fix makes throttles survivable, not absent.
 
 ---
 
-*Last updated: 2026-12-13 (later) — added `qwen-429-reclassify.ts`: local `message_end`
+## 19. Mobile front door: Cloudflare Tunnel + Access instead of Tailscale (2026-12-14)
+
+The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
+`cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
+active): a **remotely-managed tunnel**, so ingress rules and Access policies live in the
+Cloudflare Zero Trust dashboard, not in a local `config.yml`. Collie documents this exact
+shape ("a tunnel made in the Zero Trust dashboard works too") and has verified Cloudflare
+Access support since v1.16.0 (issue #341, ADR 0081). Tailscale is therefore not needed.
+
+### Can Tunnel + Cloudflare One replace Tailscale here? Yes, with trade-offs
+
+| Concern | Tailscale `serve` | Cloudflare Tunnel + Access |
+|---|---|---|
+| Exposure | private by default (tailnet only) | public hostname, locked by an Access policy |
+| Identity | tailnet login; `Tailscale-User-Login` header | Access session (email OTP / IdP); `Cf-Access-Jwt-Assertion` |
+| Bridge-side check | `COLLIE_TRUSTED_USER` | `COLLIE_ACCESS_TEAM` + `COLLIE_ACCESS_AUD`: bridge verifies the JWT (RS256, iss/aud/exp), fail-closed |
+| Device gate | pairing | pairing (unchanged; every `/api` call needs the token) |
+| Phone client | Tailscale app always on (Android backgrounds it aggressively) | plain browser/PWA; Access login session, re-login on expiry |
+| TLS / PWA / Web Push | tailnet cert, stable | Cloudflare edge cert, stable hostname; HTTPS satisfied |
+| Non-HTTP private routing | native mesh | needs WARP (not needed by Collie: HTTP polling + Web Push) |
+
+Cloudflare One is the Zero Trust suite; only **Access** is required for Collie. WARP/Gateway
+add nothing here. The security posture changes from "unreachable unless on the tailnet" to
+"reachable but authenticated at the edge **and** JWT-verified in the bridge **and**
+device-paired" — three gates instead of one network boundary.
+
+### Procedure (when the trial is un-parked)
+
+1. Install Collie (`curl -fsSL https://colliepwa.dev/install.sh | sh`), then seed
+   `~/.config/collie/.env` with `COLLIE_MUX=herdr` and:
+   ```bash
+   COLLIE_SKIP_SERVE=1
+   COLLIE_PUBLIC_HOSTS=collie.<your-domain>
+   COLLIE_ALLOWED_ORIGINS=https://collie.<your-domain>
+   COLLIE_AUTH_RETURN=1
+   COLLIE_ACCESS_TEAM=<team>            # from <team>.cloudflareaccess.com
+   COLLIE_ACCESS_AUD=<AUD tag>          # from the Access application
+   ```
+   Set both Access lines or neither; one alone refuses every remote request.
+2. In the Zero Trust dashboard, on the **existing** tunnel: add public hostname
+   `collie.<your-domain>` → service `http://127.0.0.1:8787`. Point `cloudflared` at Collie
+   directly; no intermediate proxy that rewrites Host or strips `Cf-*`/forwarding headers.
+3. Add a **self-hosted Access application** for that hostname with a policy admitting only
+   the owner's identity. Copy its AUD tag into `.env`. **No bypass rules** for any path
+   (manifest, `sw.js`, icons included) — bypassed paths carry no token and Collie answers 401.
+4. Keep `sw.js` and `index.html` uncached (`Cache-Control: no-cache`); Access login lives at
+   `/cdn-cgi/access/`, which Collie's service-worker routing already exempts.
+5. `collie start`, then `collie qr` / `collie pair` from the phone's home-screen PWA.
+   `COLLIE_TRUSTED_USER` has no effect without Tailscale — do not rely on it.
+6. Verify from the phone (a green `collie doctor` is a local caller and proves nothing about
+   the Access gate): login challenge appears, panes render, waiting agents sort first,
+   `ask_user_question` and guard prompts are answerable, push notifications arrive.
+
+### Rules that keep the gate honest
+
+- One front door at a time: with the Access gate on, a simultaneous `tailscale serve` door
+  stops serving browsers (their requests carry no Access token).
+- The bridge refuses tunnel requests until it fetches the team's public keys (503 until
+  then); check the bridge log after restart.
+- Treat the hostname as a root login: Access policy + pairing + revocation (`collie devices
+  revoke`) are the only things between the internet and your panes.
+
+---
+
+*Last updated: 2026-12-14 — investigated the mobile front door: the existing dashboard-managed
+Cloudflare Tunnel + Zero Trust Access replaces Tailscale for the ColliePWA trial (Collie
+verifies the Access JWT itself since v1.16.0); rewrote the Step 9 trial and added §19 with
+procedure, trade-offs, and gate rules.*
+
+*Earlier (2026-12-13) — added `qwen-429-reclassify.ts`: local `message_end`
 reclassification of Qwen TPM throttles so pi retries instead of aborting; regression test
 fixture added and green (control aborts, fixed retries to success).*
 
