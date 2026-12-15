@@ -220,9 +220,15 @@ State of the config:
 
 - `~/.pi-orchestrator/settings.json` → `qwen-token-plan-individual` / `qwen4-max`
   (reverted after a brief Neon switch; verified headless: `ORCH-QWEN-OK`).
-- `~/.pi-worker/settings.json` → unchanged, `qwen4-max` (verified: `WORKER-QWEN-OK`).
+- `~/.pi-worker/settings.json` → `qwen-token-plan-individual` / `deepseek-v4.1-flash-1214`
+  (2026-12-15). The checkpoint postdates pi's cached catalogue, so a worker-scoped
+  `~/.pi-worker/models.json` adds the model entry; see herdr-multiplexer guide §20 for the
+  silent-fallback gotcha this fixed. Verified headless: worker session model =
+  `deepseek-v4.1-flash-1214`.
 - `google-vertex` credential stays in `~/.pi/agent/auth.json` (location `us`). Both
-  role dirs symlink that file, so all roles can already reach Vertex.
+  role dirs symlink that file, so all roles can already reach Vertex. Caution: with Vertex
+  authenticated, a `defaultModel` missing from the cached catalogue silently falls back to
+  Vertex's built-in default (`gemini-4-argon`) — herdr-multiplexer guide §20.
 - To move the orchestrator to Neon later, set these two keys in
   `~/.pi-orchestrator/settings.json`:
 
@@ -240,8 +246,10 @@ forum threads in Sources, and ask for the Neon eligibility restriction to be lif
 
 ### Tracking the upstream Neon gate
 
-Threads watched for a fix. Status checked 2026-12-09: **no fix announced**; latest
-activity Nov 27–30, 2026.
+Threads watched for a fix. Status checked 2026-12-14: **no fix announced**; latest
+activity Nov 27–30, 2026. Each scheduled check also runs a brief web search for new
+reports, workarounds, or fixes beyond these threads; promising new sources join the
+table.
 
 | Thread | What it establishes | Last activity seen |
 |---|---|---|

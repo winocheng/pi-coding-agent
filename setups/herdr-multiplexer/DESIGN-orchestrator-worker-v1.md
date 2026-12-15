@@ -246,8 +246,10 @@ do not stall on project-trust dialogs in repos you control:
 }
 ```
 
-*(Add `"defaultProvider"` / `"defaultModel"` to each file later when you configure your
-Gemini 4 Neon / `qwen4-max` split.)*
+*(Per-role defaults are set: orchestrator `qwen-token-plan-individual/qwen4-max`; worker
+`qwen-token-plan-individual/deepseek-v4.1-flash-1214` via a worker-scoped `models.json`
+entry, because pi's cached catalogue predates that checkpoint — CONFIGURATION_GUIDE.md §20.
+Orchestrator moves to Gemini 4 Neon when the billing gate lifts.)*
 
 ### Step 7: Install extensions per profile
 
@@ -468,8 +470,9 @@ Then pick up the changes in live sessions:
 - **Docker Sandboxes:** Run worker agents inside [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
   for true OS-level isolation, then relax or unlink `bash-decision-guard.ts` on the worker
   while keeping `role-guard.ts`.
-- **Model split:** Set `~/.pi-orchestrator/settings.json` to Gemini 4 Neon while keeping
-  `~/.pi-worker/settings.json` on `qwen4-max`.
+- **Model split:** worker on `deepseek-v4.1-flash-1214` (done 2026-12-15, worker-scoped
+  `models.json`); orchestrator stays `qwen4-max` until Gemini 4 Neon's billing gate lifts,
+  then set `~/.pi-orchestrator/settings.json` to `google-vertex/gemini-4-neon`.
 - **Multiple parallel workers:** Add a `--worktree` flag to `herdr-worker spawn` wrapping
   `herdr worktree create` and switch to `/tmp/herdr-runs/<id>/report.md` hand-off files (plus
   specialized worker profiles if you want backend-only vs. frontend workers).

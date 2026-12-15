@@ -581,7 +581,8 @@ Both `~/.pi-orchestrator/settings.json` and `~/.pi-worker/settings.json` now set
 `"defaultProvider": "qwen-token-plan-individual"`, `"defaultModel": "qwen4-max"` (qwen4-max is
 cheaper than qwen3.8-max on this plan). Verified live: the spawned worker's footer shows
 `qwen4-max • high`. Gemini 4 Neon credentials are pending (owner configuring); revisit the
-orchestrator model then.
+orchestrator model then. **Superseded 2026-12-15 for the worker:** it now defaults to
+`deepseek-v4.1-flash-1214` (§20); the orchestrator stays `qwen4-max`.
 
 ### Worker UI loop: PASS (2026-12-08)
 
@@ -831,7 +832,8 @@ for auxiliary models, backoff, temporary TPM increase, fallback model.
    exceeded") with backoff instead of classifying it as billing exhaustion. Issue/PR pending.
 2. **Split the roles across models** (e.g. worker on `qwen3.8-max` or
    `deepseek-v4.1-flash-1017`): separate TPM pools remove orch-compaction vs worker-turn
-   contention. Both roles are currently `qwen4-max`.
+   contention. **Done 2026-12-15 (§20):** worker on `deepseek-v4.1-flash-1214`, orchestrator
+   on `qwen4-max`.
 3. **Temporary TPM increase** for `qwen4-max` via the console (support's path) if the workload
    stays on one model.
 4. **Lower per-call tokens:** lean briefs and a fresh worker per child change (parked lessons)
@@ -937,7 +939,47 @@ device-paired" — three gates instead of one network boundary.
 
 ---
 
-*Last updated: 2026-12-14 — investigated the mobile front door: the existing dashboard-managed
+## 20. Worker model: `deepseek-v4.1-flash-1214` (2026-12-15)
+
+DeepSeek released the V4.1-Flash-1214 checkpoint on 2026-12-14 (MIT weights; parallel tool
+calling; Terminal-Bench 4.1 61.1 vs 39.2 for 1017; 1M context). It is served on our Qwen
+Token Plan (`/models` lists it). Owner decision: worker defaults to it; orchestrator stays
+`qwen4-max`. This also implements §17's TPM-pool split: the roles no longer share one
+per-model TPM pool.
+
+**The silent-fallback gotcha (found while verifying).** Setting
+`defaultModel: deepseek-v4.1-flash-1214` alone made worker sessions run on
+`google-vertex/gemini-4-argon` instead:
+
+1. The worker's cached catalogue (`models-store.json`) predates the release, so the id was
+   unknown to pi.
+2. The other session's Vertex login had added `google-vertex` to the shared auth and the
+   worker catalogue (first provider).
+3. pi's resolver, when the configured default is not in the catalogue, falls back to the
+   first authenticated provider's built-in default — `gemini-4-argon` for `google-vertex`.
+   No warning surfaces in `-p` output.
+
+`pi update --models` does not fix this: it refreshes pi.dev's overlay catalogue, which does
+not list 1214 under the plan provider yet.
+
+**Fix:** worker-scoped `~/.pi-worker/models.json` adds the model by id to the existing
+provider (metadata mirrored from the 1017 entry: 1M context, 384K output, qwen thinking
+format, zero plan cost). A `models` entry adds/replaces by id without replacing the
+provider's list — verified: all other plan models remain in `pi --list-models`, and a live
+worker session records `qwen-token-plan-individual/deepseek-v4.1-flash-1214`.
+
+When pi.dev's catalogue catches up, the `models.json` entry can be dropped. Until then,
+any new plan checkpoint needs the same one-entry addition (or an explicit `--model`, which
+synthesizes unknown ids but does not help defaults).
+
+---
+
+*Last updated: 2026-12-15 — worker defaults to `deepseek-v4.1-flash-1214` via a worker-scoped
+`models.json` (catalogue predates the checkpoint; missing defaults silently fall back to the
+first authenticated provider's built-in default). Orchestrator stays `qwen4-max`; TPM pools
+now split. v2 guide Step 7 state updated to match.*
+
+*Earlier (2026-12-14) — investigated the mobile front door: the existing dashboard-managed
 Cloudflare Tunnel + Zero Trust Access replaces Tailscale for the ColliePWA trial (Collie
 verifies the Access JWT itself since v1.16.0); rewrote the Step 9 trial and added §19 with
 procedure, trade-offs, and gate rules.*
