@@ -895,8 +895,9 @@ Verified checks:
   (Access → JWT gate → pairing → herdr).
 - `collie doctor`: pairing ✓, mux herdr ✓, herdr-socket ✓.
 
-Remaining phone-side checks (owner): waiting agents sort first, guard/`ask_user_question`
-prompts answerable from the phone, Web Push arrives.
+Phone-side checks: **`ask_user_question` round-trip verified 2026-12-16** (prompt rendered
+in the PWA, answer returned to the agent). Remaining (owner): waiting agents sort first,
+Web Push arrives.
 
 The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
 `cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
