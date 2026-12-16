@@ -899,6 +899,19 @@ Phone-side checks: **`ask_user_question` round-trip verified 2026-12-16** (promp
 in the PWA, answer returned to the agent). Remaining (owner): waiting agents sort first,
 Web Push arrives.
 
+### Portrait phones: why raw Terminal pans, and what to use instead
+
+pi adapts to its terminal's width — the herdr pane's width — and has no setting to render
+narrower than that terminal. Collie's raw Terminal view mirrors herdr's already-rendered
+grid faithfully (ADR 0008: no terminal emulator), so the phone is a viewport onto a
+pane-width grid: wrap off pans sideways, wrap on re-wraps desktop-width rows and breaks
+borders. Upstream issue #105 asked for a width-independent live mobile view; it was closed
+into RFC #67 (phone-native multiplexer). Use **Chat view** for portrait reading: it renders
+the session journal (width-independent) and lifts dialogs into native cards. Narrowing the
+pane from an attached desktop client also works (pi re-renders on resize), at the cost of
+the desktop layout; herdr applies geometry only while a desktop client is attached
+(herdr#1709).
+
 The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
 `cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
 active): a **remotely-managed tunnel**, so ingress rules and Access policies live in the
