@@ -926,6 +926,10 @@ without the full Terminal view. Diagnostic recipe: `herdr pane read <id> --sourc
 --lines 200 --format ansi` while the dialog is up; counters live in
 `~/.local/state/collie/surface/counters-<date>.json`.
 
+**Owner decision 2026-12-16: live with it.** Terminal-for-dialogs is the accepted phone
+workflow; no pane resizing, no upstream issue, no changes while the door is functional.
+This is not meant to be a future-proof solution.
+
 The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
 `cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
 active): a **remotely-managed tunnel**, so ingress rules and Access policies live in the
