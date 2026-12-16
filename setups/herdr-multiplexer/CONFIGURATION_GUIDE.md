@@ -877,6 +877,27 @@ leaner briefs): the fix makes throttles survivable, not absent.
 
 ## 19. Mobile front door: Cloudflare Tunnel + Access instead of Tailscale (2026-12-14)
 
+**Status 2026-12-16: trial completed — the door is live.** Collie 1.32.4 runs as a
+`systemd --user` service (linger enabled); the existing dashboard-managed tunnel serves the
+public hostname straight to `127.0.0.1:8787`. Live values (hostname, team, AUD tag) stay in
+`~/.config/collie/.env` on the host, not in this repo.
+
+Verified checks:
+
+- The public hostname answers **302 to the team's Access login**; the challenge `kid`
+  equals the configured AUD tag.
+- A forwarded request without an Access token gets **401, not 503**: the team's public
+  keys loaded, and the bridge gate fails closed.
+- Local `/api/health` stays 200 (exempt by design).
+- **`collie pair` refuses to run in an agent pane** — a person must run it in their own
+  shell. The owner paired a phone from a plain shell; `collie devices list` shows it, and
+  a message typed on the phone reached an agent pane through the full chain
+  (Access → JWT gate → pairing → herdr).
+- `collie doctor`: pairing ✓, mux herdr ✓, herdr-socket ✓.
+
+Remaining phone-side checks (owner): waiting agents sort first, guard/`ask_user_question`
+prompts answerable from the phone, Web Push arrives.
+
 The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
 `cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
 active): a **remotely-managed tunnel**, so ingress rules and Access policies live in the
@@ -974,7 +995,11 @@ synthesizes unknown ids but does not help defaults).
 
 ---
 
-*Last updated: 2026-12-15 — worker defaults to `deepseek-v4.1-flash-1214` via a worker-scoped
+*Last updated: 2026-12-16 — ColliePWA mobile trial completed: Cloudflare Tunnel + Access
+door live, all three gates verified (Access challenge, fail-closed JWT gate, human-run
+pairing); phone typed into an agent pane through the full chain (§19).*
+
+*Earlier (2026-12-15) — worker defaults to `deepseek-v4.1-flash-1214` via a worker-scoped
 `models.json` (catalogue predates the checkpoint; missing defaults silently fall back to the
 first authenticated provider's built-in default). Orchestrator stays `qwen4-max`; TPM pools
 now split. v2 guide Step 7 state updated to match.*
