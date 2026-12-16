@@ -912,6 +912,20 @@ pane from an attached desktop client also works (pi re-renders on resize), at th
 the desktop layout; herdr applies geometry only while a desktop client is attached
 (herdr#1709).
 
+**Dialog cards on the phone (tested 2026-12-16).** Collie's pi screen reader is
+`provisional`. With the pane at **247 columns** (desktop-sized), the day's counters showed
+8 `unreadable` modal reads vs 1 recognized `question`: at that width the card usually does
+not appear. When it did (a simple two-option question), answering still needed Terminal
+view — free-text notes are not part of the card, and one send was refused `agent_blocked`.
+Upstream limits: colour-only selection rows have no tappable options on herdr-core (waits
+for core colour support, herdr-core#68); multi-question sets and side-by-side previews
+always fall back to Terminal. Collie's reader audit baseline covers 46 and 120 columns,
+not 247. **Narrowing the pane from an attached desktop client helps both complaints**
+(less panning, and the parser inside its tested range). The Keys tray can answer dialogs
+without the full Terminal view. Diagnostic recipe: `herdr pane read <id> --source recent
+--lines 200 --format ansi` while the dialog is up; counters live in
+`~/.local/state/collie/surface/counters-<date>.json`.
+
 The Step 9 ColliePWA trial originally planned `tailscale serve`. This machine already runs
 `cloudflared` **2026.12.0** as a service (`tunnel run --token-file /etc/cloudflared/token`,
 active): a **remotely-managed tunnel**, so ingress rules and Access policies live in the
