@@ -2,10 +2,11 @@
  * role-guard — enforces orchestrator vs. worker boundaries in Pi.
  *
  * Role resolution:
- *   1. PI_ROLE env var ("orchestrator" | "worker" | "none")
+ *   1. PI_ROLE env var ("orchestrator" | "worker" | "designer" | "none")
  *   2. PI_CODING_AGENT_DIR ending with "pi-worker"       -> "worker"
- *   3. PI_CODING_AGENT_DIR ending with "pi-orchestrator" -> "orchestrator"
- *   4. Otherwise                                         -> "none" (unrestricted general `pi`)
+ *   3. PI_CODING_AGENT_DIR ending with "pi-designer"     -> "designer" (worker-style rules)
+ *   4. PI_CODING_AGENT_DIR ending with "pi-orchestrator" -> "orchestrator"
+ *   5. Otherwise                                         -> "none" (unrestricted general `pi`)
  *
  * What it registers:
  *   - handler `tool_call` — blocks out-of-role file edits and shell commands
@@ -16,7 +17,7 @@
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 
-type Role = "orchestrator" | "worker" | "none";
+type Role = "orchestrator" | "worker" | "designer" | "none";
 
 interface GuardRule {
 	pattern: RegExp;
@@ -119,12 +120,15 @@ const ORCHESTRATOR_BASH_RULES: GuardRule[] = [
 
 function detectRole(): Role {
 	const explicit = (process.env.PI_ROLE ?? "").trim().toLowerCase();
-	if (explicit === "worker" || explicit === "orchestrator" || explicit === "none") {
+	if (explicit === "worker" || explicit === "designer" || explicit === "orchestrator" || explicit === "none") {
 		return explicit;
 	}
 	const agentDir = (process.env.PI_CODING_AGENT_DIR ?? "").replace(/[\\/]+$/, "");
 	if (agentDir.endsWith("pi-worker")) {
 		return "worker";
+	}
+	if (agentDir.endsWith("pi-designer")) {
+		return "designer";
 	}
 	if (agentDir.endsWith("pi-orchestrator")) {
 		return "orchestrator";
@@ -187,7 +191,7 @@ export default function (pi: ExtensionAPI) {
 				};
 			}
 
-			if (role === "worker" && isWorkerBlockedEditPath(relPath)) {
+			if ((role === "worker" || role === "designer") && isWorkerBlockedEditPath(relPath)) {
 				return {
 					block: true,
 					reason:
@@ -211,7 +215,7 @@ export default function (pi: ExtensionAPI) {
 			return { block: true, reason: commonHit };
 		}
 
-		const roleRules = role === "worker" ? WORKER_BASH_RULES : ORCHESTRATOR_BASH_RULES;
+		const roleRules = role === "worker" || role === "designer" ? WORKER_BASH_RULES : ORCHESTRATOR_BASH_RULES;
 		const roleHit = checkRules(scannable, roleRules);
 		if (roleHit) {
 			return { block: true, reason: roleHit };

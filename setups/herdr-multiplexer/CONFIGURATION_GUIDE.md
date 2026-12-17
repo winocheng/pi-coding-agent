@@ -1027,7 +1027,69 @@ synthesizes unknown ids but does not help defaults).
 
 ---
 
-*Last updated: 2026-12-16 — ColliePWA mobile trial completed: Cloudflare Tunnel + Access
+## 21. Designer role: art assets via a third agent dir (2026-12-17)
+
+Art tasks no longer go to the code worker (its deepseek flash model is not optimized for
+visual work). A third role, the **designer**, runs in `~/.pi-designer` on `qwen4-max` with
+a dedicated prompt, an adapted `ai-image-generator` skill, and a `generate_image` tool.
+
+### Image API findings (verified live)
+
+- `qwen-image-3.0-pro` **is on the Qwen Token Plan** (`/models` also lists `qwen-image-3.0`
+  variants via the API docs, `wan2.7-image`, `wan2.7-image-pro`).
+- The OpenAI-compatible `/images/generations` route **404s on both plan gateways**.
+- The **DashScope-native route works** with the plan key on both gateways:
+  `POST <base>/api/v1/services/aigc/multimodal-generation/generation`, body
+  `{model, input:{messages:[{role:"user",content:[{text}]}]}, parameters:{size:"W*H", n,
+  prompt_extend, negative_prompt, seed, watermark}}`. Response carries a PNG URL
+  (`output.choices[0].message.content[].image`), valid 24 h — download promptly.
+- Image-to-image: 1–3 `{image: url-or-dataURI}` parts before the text part (3.0 series).
+  Sizes: pixel area 512²–2048², aspect 1:8–8:1. Generation can take minutes (600 s timeout).
+
+### Files
+
+| File | Installed as | Purpose |
+|---|---|---|
+| `files/designer/APPEND_SYSTEM.md` | `~/.pi-designer/APPEND_SYSTEM.md` (symlink) | Designer role prompt: art-only boundaries, SVG-first craft, mandatory read-back QA, same `WORKER RESULT` protocol |
+| `files/designer/skills/ai-image-generator/SKILL.md` | Designer-only via `skills` in `~/.pi-designer/settings.json` | Adapted from the jezweb reference skill: 5-part prompting framework, model/size tables, I2I, QA loop |
+| `files/extensions/image-gen.ts` | `~/.pi-designer/extensions/` (symlink) | `generate_image` tool: native endpoint, 600 s timeout, downloads PNG into the working tree, refuses out-of-tree paths; registers only for the designer role |
+| `files/extensions/role-guard.ts` | all role dirs | Now recognizes `pi-designer` / `PI_ROLE=designer` and applies worker-style rules |
+| `files/orchestrator/APPEND_SYSTEM.md` | orchestrator | New "Routing: worker vs designer" + "Managing the designer" sections |
+
+`~/.pi-designer` mirrors the worker dir pattern: shared `AGENTS.md`, `auth.json`, `skills`
+symlinks; `settings.json` defaults to `qwen-token-plan-individual/qwen4-max`; extensions
+include the decision guard, 429 reclassifier, herdr state, role guard, and image-gen.
+
+### Spawn and routing
+
+No new wrapper: `herdr-worker` is role-agnostic via its agent-dir env var.
+
+```bash
+PI_WORKER_AGENT_DIR="$HOME/.pi-designer" herdr-worker spawn --name d-<slug>
+```
+
+`seq`, `watch-cmd`, `herdr agent prompt/read`, and `close` work unchanged. Orchestrator
+routing: code → worker, art → designer, mixed → split and integrate at review. Review
+assets visually (read the PNG/SVG back), never accept unseen asset claims.
+
+### Verification (2026-12-17)
+
+- Headless smoke: `generate_image` registered, model `qwen4-max`, no extension errors.
+- End-to-end pane `d-verify`: hand-authored fox-head SVG (3 colors, viewBox 64) QA'd in a
+  real browser; raster apple icon via `generate_image` (512×512, flat, centered, clean).
+- **The designer found a real bug in image-gen.ts** (`onUpdate is not defined` — parameter
+  named `_onUpdate`), stopped at its boundary instead of hacking around it, and reported
+  `NEEDS_INPUT` with options. Fixed, pane `/reload`ed, retry `DONE` with pixel-level QA.
+  The boundary behavior is itself a passed test of the role design.
+
+---
+
+*Last updated: 2026-12-17 — added the designer role (§21): `~/.pi-designer` on qwen4-max,
+`generate_image` tool over the verified DashScope-native plan endpoint, adapted
+ai-image-generator skill, orchestrator art routing; end-to-end verified (SVG + raster),
+including the designer correctly reporting an extension bug at its boundary.*
+
+*Earlier (2026-12-16) — ColliePWA mobile trial completed: Cloudflare Tunnel + Access
 door live, all three gates verified (Access challenge, fail-closed JWT gate, human-run
 pairing); phone typed into an agent pane through the full chain (§19).*
 
