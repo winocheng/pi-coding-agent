@@ -27,7 +27,7 @@ Reported from the target machine on 2026-12-06 (`neofetch`, `pi --version`):
 | Architecture (`uname -m`) | x86_64 |
 | Shell | bash 5.2.15 |
 | User | `root` (home `/root`, so the herdr binary lands in `/root/.local/bin`) |
-| Node.js / npm versions (`node --version`, `npm --version`) | v24.19.0 / 11.17.0 (nvm install under `/root/.nvm/versions/node/v24.19.0`) |
+| Node.js / npm versions (`node --version`, `npm --version`) | v26.14.0 / 11.21.3 (nvm; default alias **pinned** to v26.14.0 on 2026-12-18 after restart drift — §22) |
 | Existing pi install? | Yes — `pi --version` reports **1.8.0** (the 1.x line, not the npm 0.73.1 package) |
 
 The herdr installer supports Linux and macOS on x86_64 and aarch64. It rejects other platforms.
@@ -211,7 +211,7 @@ Done on the target on 2026-12-07. Verified outputs:
 | Check | Output |
 |---|---|
 | `jq --version` | `jq-1.6` (`/usr/bin/jq`, Debian package) |
-| `openspec --version` | `2.3.0` (npm global under the nvm node v24.19.0 prefix) |
+| `openspec --version` | `2.3.0` (npm global under the pinned nvm node v26.14.0 prefix; reinstalled 2026-12-18 after restart drift — §22) |
 | `agent-browser --version` | `agent-browser 0.45.0` |
 | Chrome launch as `root` | Works. A headless session opened `about:blank` and closed cleanly. |
 
@@ -1084,7 +1084,49 @@ assets visually (read the PNG/SVG back), never accept unseen asset claims.
 
 ---
 
-*Last updated: 2026-12-17 — added the designer role (§21): `~/.pi-designer` on qwen4-max,
+## 22. Restart resilience: node-version drift and its blast radius (2026-12-18)
+
+**What happened.** The container restarted 2026-12-18 00:27; Herdr restored the panes and
+respawned the pi agents at 22:35. New shells and processes resolved **node v26.14.0**
+instead of the v24.23.0 the long-running setup had used. Packages "went missing".
+
+**Root cause.** The nvm default alias was `node` — a floating alias that resolves to the
+newest installed version. v26.14.0 had been installed on setup day (Dec 7, 22:04); processes
+spawned before that kept v24 in their environment, so the drift stayed invisible until the
+restart. npm globals live in **per-version directories**, so they do not follow the switch.
+
+**Blast radius (verified):**
+
+| Item | State after restart | Action |
+|---|---|---|
+| `openspec` CLI | **missing** — its global existed only under v24.19.0 | reinstalled `@fission-ai/openspec@2.3.0` under v26; project `openspec validate --specs` 6/6 |
+| `agent-browser` | extension self-reinstalled it under v26 (0.45.0 → 0.45.1) | none; works |
+| `pnpm` | unaffected — system install at `/usr/local/bin/pnpm` (the nvm v23 copy is irrelevant) | none |
+| pi packages (all profiles) | **intact** — npm packages in `npm/node_modules`, git packages in `git/` (`pi-until` lives in `git/`; checking `npm/node_modules` for it was a false lead) | none |
+| `cloudflared` | active (system service) | none |
+| Collie bridge | active (`systemd --user` + linger), health 200 | none |
+| Herdr server + panes | restored 9 panes, respawned agents | none |
+| ssh-agent | socket survives via the `.bashrc` snippet, but **no identities** — the key is passphrase-encrypted | owner runs `ssh-add ~/.ssh/id_ed25519` once per boot |
+| pi 1.8.0 on node v26 | runs in every pane | none |
+| PATH | `~/.local/bin` appears three times (nested shells append) | cosmetic only |
+
+**Fix and prevention.** `nvm alias default v26.14.0` (2026-12-18) pins the alias, so future
+node installs no longer switch the setup silently. On a deliberate node upgrade: reinstall
+the globals (`@fission-ai/openspec`, `agent-browser`) under the new version, verify, then
+re-pin the alias.
+
+**Per-boot owner checklist:** `ssh-add ~/.ssh/id_ed25519`; confirm
+`systemctl is-active cloudflared` and `systemctl --user is-active collie`. Herdr restores
+panes and agents on its own.
+
+---
+
+*Last updated: 2026-12-18 — investigated post-restart package loss (§22): floating nvm
+default alias drifted new processes to node v26; openspec reinstalled, alias pinned to
+v26.14.0; blast radius verified (services, pi packages, pnpm intact; ssh identities need
+one ssh-add per boot).*
+
+*Earlier (2026-12-17) — added the designer role (§21): `~/.pi-designer` on qwen4-max,
 `generate_image` tool over the verified DashScope-native plan endpoint, adapted
 ai-image-generator skill, orchestrator art routing; end-to-end verified (SVG + raster),
 including the designer correctly reporting an extension bug at its boundary.*
