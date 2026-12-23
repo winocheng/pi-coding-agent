@@ -34,6 +34,7 @@ setups/herdr-multiplexer-v2/
 ├── CONFIGURATION_GUIDE.md              # step-by-step procedure and verification log
 ├── RESEARCH-until-interval-anomaly.md  # tool-parameter failure study + cadence workaround
 ├── DESIGN-collie-pi-ui-bridge.md       # proposed ColliePWA <-> Pi structured UI side-channel
+├── TRIAL-pi-modulator-worker.md        # controlled trial & config runbook for pi-modulator on ~/.pi-worker
 └── terraform/
     ├── main.tf             # Vertex API, inference SA, IAM binding, key, key file
     ├── provider.tf         # google provider, operator-key auth
