@@ -30,9 +30,10 @@ the parts this machine does not need: the Cloud Storage API and the assets bucke
 
 ```text
 setups/herdr-multiplexer-v2/
-├── README.md               # this file
-├── CONFIGURATION_GUIDE.md  # step-by-step procedure and verification log
+├── README.md                           # this file
+├── CONFIGURATION_GUIDE.md              # step-by-step procedure and verification log
 ├── RESEARCH-until-interval-anomaly.md  # tool-parameter failure study + cadence workaround
+├── DESIGN-collie-pi-ui-bridge.md       # proposed ColliePWA <-> Pi structured UI side-channel
 └── terraform/
     ├── main.tf             # Vertex API, inference SA, IAM binding, key, key file
     ├── provider.tf         # google provider, operator-key auth
