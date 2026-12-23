@@ -1140,8 +1140,11 @@ comparison by the author, plus one independent benchmark; treat accordingly.
 **Configuration applied:**
 
 - `~/.pi-orchestrator/settings.json`: package added; `transparentCompact.lookupModel =
-  qwen-token-plan-individual/deepseek-v4.1-flash-1017` (cheap, in-catalogue, separate TPM
-  pool from the orchestrator's qwen4-max). No cap keys — defaults stand.
+  qwen-token-plan-individual/deepseek-v4.1-flash-1214` (cheap, separate TPM pool from the
+  orchestrator's qwen4-max). The orchestrator needed the same one-entry `models.json`
+  addition as the worker (§20): its cached catalogue predates the checkpoint, and an
+  unknown lookup id would fall back silently. Initial trial config used 1017 for that
+  reason; owner corrected to 1214 the same day. No cap keys — defaults stand.
 - Project `AGENTS.md` (deepGM clone): `<retain-reads>` block — `DESIGN.md` (first read) and
   `latest: openspec/changes/deepgm-to-mvp/tasks.md` (umbrella roadmap). Retained reads are
   snapshots; the orchestrator's re-read discipline still applies to live files.
