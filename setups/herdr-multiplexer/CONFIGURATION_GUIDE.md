@@ -1121,7 +1121,56 @@ panes and agents on its own.
 
 ---
 
-*Last updated: 2026-12-18 — investigated post-restart package loss (§22): floating nvm
+## 23. Compaction trial: transparent-compact-pi, orchestrator-first (2026-12-23)
+
+**Decision (owner):** trial `npm:@foliox/transparent-compact-pi` (v0.16.2) in the
+orchestrator profile first; **keep the default 25% checkpoint cap** and adjust only if
+needed. Worker, designer, and plain pi stay on default compaction for now.
+
+**Why it fits.** The extension replaces pi's model-summary compaction with mechanical
+verbatim compaction: **no model call at compaction**, user/assistant prose kept verbatim,
+tool calls reduced to outcome-labeled stubs, thinking/tool outputs recoverable from the raw
+session JSONL via a lookup subagent (`context_lookup`) and direct fallback tools
+(`context_expand`). This removes the compaction side of the §17 TPM contention (orchestrator
+summary bursts shared the qwen4-max pool with worker turns) and resists summary
+confabulation of bookkeeping details (counts, hashes, watch cursors). `retain-reads` pins
+spec documents across compactions. Evidence: two arXiv studies and a preregistered blind
+comparison by the author, plus one independent benchmark; treat accordingly.
+
+**Configuration applied:**
+
+- `~/.pi-orchestrator/settings.json`: package added; `transparentCompact.lookupModel =
+  qwen-token-plan-individual/deepseek-v4.1-flash-1017` (cheap, in-catalogue, separate TPM
+  pool from the orchestrator's qwen4-max). No cap keys — defaults stand.
+- Project `AGENTS.md` (deepGM clone): `<retain-reads>` block — `DESIGN.md` (first read) and
+  `latest: openspec/changes/deepgm-to-mvp/tasks.md` (umbrella roadmap). Retained reads are
+  snapshots; the orchestrator's re-read discipline still applies to live files.
+- deepGM orchestrator pane (`wA:p1`) `/reload`ed; the hoi-toi orchestrator picks the package
+  up at its next restart (same profile).
+
+**Compatibility verified:** all hooks used exist in pi 1.8.0's documented API
+(`session_before_compact`/`session_compact` etc.); loads and registers on node v26 (scratch
+profile and orchestrator headless both show `context_lookup`, `context_expand`); no
+interference with role-guard/decision-guard (bash/edit only); the 429 reclassifier still
+covers lookup model calls; settings resolve per profile, no cross-profile leak.
+
+**Observe over the next child-change cycle:** compaction entries in the session JSONL, 429
+frequency against the §17 baseline, and continuity (watch cursors, counts, task ticks).
+The author recommends manual `/compact` at natural task breaks; `/filter-turns` and
+`/retain-reads` editors are optional. If steady-state input weight hurts TPM headroom, tune
+`transparentCompact.maxSummaryPercent`/`maxSummaryChars` then — not before.
+
+**Rollback:** remove the package from `~/.pi-orchestrator/settings.json` and `/reload`;
+session history is untouched. Scratch trial dir: `/tmp/tc-trial` (disposable).
+
+---
+
+*Last updated: 2026-12-23 — orchestrator-first transparent-compact-pi trial (§23): mechanical
+verbatim compaction (no compaction model call), lookup on deepseek flash, default 25% cap per
+owner, retain-reads for DESIGN.md + umbrella roadmap; compatibility verified on pi 1.8.0/node
+v26; observe one child-change cycle before wider rollout.*
+
+*Earlier (2026-12-18) — investigated post-restart package loss (§22): floating nvm
 default alias drifted new processes to node v26; openspec reinstalled, alias pinned to
 v26.14.0; blast radius verified (services, pi packages, pnpm intact; ssh identities need
 one ssh-add per boot).*
