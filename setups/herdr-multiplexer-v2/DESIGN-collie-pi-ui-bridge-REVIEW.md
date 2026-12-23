@@ -84,3 +84,33 @@ Phase 1. The design's central bet — a structured localhost side-channel instea
 scraping or keystroke macros — is validated by both codebases and by our §21 findings
 (stock screen reading is unreliable at desktop pane widths). Rollback stays trivial:
 stock Collie reinstall + extensions fall back to TUI-only when the bridge is unreachable.
+
+## 7. Phase 0 spike results (2026-12-23, live on scratch panes)
+
+Throwaway extension `/tmp/spike-ext.ts` + scratch Herdr panes; no production profile or
+fork code touched. All exit criteria met.
+
+| Check | Result |
+|---|---|
+| `custom()` dismissed externally via captured `done()` (mobile-win simulation) | **Pass** — resolved in 6007 ms via the external timer; TUI closed cleanly |
+| `confirm()` aborted via `AbortSignal` (desktop-side cancel simulation) | **Pass** — resolved in 6003 ms, `value=false`, clean dismiss |
+| `pi.events.emit("herdr:blocked", {active:true,label})` → herdr `agent_status` | **Pass** — status flips to `blocked`; `active:false` clears it. This is the rpiv contract; the integration "reads neither OSC 7501 nor the screen" |
+| Native dialogs (`confirm`, `custom` with `options.blocked`) → herdr status | **No change** — status keeps the previous turn state (`idle`/`done`). OSC 7501 feeds the Herdr TUI badge only. Confirms motivation #2's mechanism precisely |
+| Stock Collie observation of a native confirm at 247 columns | **No re-read** during a 3 s open window: Collie's screen reads are event-driven (state changes/hook edges), and native dialogs produce none. Cumulative modal counters at this width: 23 `question` vs 20 `unreadable` — recognition unreliable even when reads happen |
+| `herdr agent prompt` while agent blocked | **Refused** (`agent_blocked: requires interactive input`). Desktop-side cancel/relay must use pane input (`herdr pane send-text` / `send-keys`); the bridge respond path is unaffected |
+| pi confirm dialog keys | **Enter / Escape / arrows — not y/n.** Design acceptance matrix corrected |
+| herdr 0.9.5 pane input commands | `herdr pane send-text` / `herdr pane send-keys` (no top-level `send-keys`) |
+| Collie push insertion points | `bridge/pane-notify.ts` (`PushRoute`, renotify/badge) + `push.send()` (push.ts:673); wiring pattern at `notifications.ts:141`. Frontend: existing ask UI primitives in `web/src/routes/ask.tsx`; pane route mount to pin in Phase 1 |
+
+**Operational notes.**
+
+- A parallel session's untracked `.pi/extensions/spike-emit-blocked.ts` (repo project
+  extensions) coincided with spike panes in the repo cwd registering **no** spike commands
+  at all; in a clean `/tmp` cwd everything registered. Suspected command-name collision
+  aborting extension command registration (mechanism unconfirmed). Consequences: the
+  bridge helper must use command/tool names that cannot collide with rpiv or other
+  extensions, and Phase 1 should confirm pi's duplicate-command loader behavior. The
+  foreign file was left untouched (not ours to remove).
+- Net effect for the design: emitting `herdr:blocked` around both prompt kinds is what
+  makes stock Collie notice (state change → read → waiting-sort → push eligibility); the
+  fork's cards then replace unreliable screen recognition for the two supported kinds.

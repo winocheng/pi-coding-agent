@@ -1,6 +1,10 @@
 # Design: ColliePWA ↔ Pi Structured Interactive UI Bridge (v2)
 
-**Status:** Proposed design (not yet implemented).
+**Status:** Proposed design (not yet implemented). Reviewed 2026-12-23 against installed
+pi 1.8.0 and current Collie source — see `DESIGN-collie-pi-ui-bridge-REVIEW.md`; review
+corrections are folded into this document. **Phase 0 spike completed 2026-12-23** (results
+in review §7): dismissal mechanisms, blocked-status contract, and Collie insertion points
+verified live. Core development not started (direction undecided).
 
 **Goal:** Deliver native mobile interactive UX (tappable choice cards, note inputs, and one-tap
 command approvals with instant push alerts) for custom `pi` TUI extensions while keeping
@@ -57,9 +61,9 @@ side-channel** connects only the interactive Pi extensions directly to Collie's 
 │  Minimal Fork of ColliePWA (Bun bridge + React/Tailwind/shadcn PWA)       │
 │  ├── Localhost-only Pi Prompt API (/api/pi-prompts/*)                     │
 │  ├── Triggers existing Collie Web Push immediately                        │
-│  └── Serves PWA over `tailscale serve` (private tailnet only)             │
+│  └── Serves PWA over the operator's front door (today: Cloudflare Tunnel + Access) │
 └───────────────────────────────────────┬───────────────────────────────────┘
-                                        │ HTTPS / WebSocket (Tailscale)
+                                        │ HTTPS / WebSocket (Cloudflare Tunnel + Access)
                                         ▼
 ┌───────────────────────────────────────────────────────────────────────────┐
 │ Phone (ColliePWA)                                                         │
@@ -93,7 +97,7 @@ Extensions opt in via environment variables (no-op if unset or if Collie is unre
 
 | Variable | Example / Default | Purpose |
 |---|---|---|
-| `COLLIE_BRIDGE_URL` | `http://127.0.0.1:4190` | Localhost URL of Collie's Bun bridge |
+| `COLLIE_BRIDGE_URL` | `http://127.0.0.1:8787` | Localhost URL of Collie's Bun bridge (Collie's real default port; `COLLIE_PORT` overrides) |
 | `COLLIE_BRIDGE_TOKEN` | random hex in `~/.config/collie/bridge-token` | Optional shared secret for local `/api/pi-prompts` calls |
 
 **Pane correlation:** When posting a prompt, the Pi extension attaches pane metadata so Collie
@@ -157,8 +161,17 @@ Keep the schema strictly limited to two structured prompt kinds:
 
 ### 3.3 HTTP Endpoints on Collie's Bun Bridge
 
-All extension-facing endpoints bind **only on `127.0.0.1`** (never exposed directly over the
-network without Collie's normal tailnet auth):
+Caller gates (deployment: Cloudflare Tunnel + Access, herdr-multiplexer guide §19 — not
+Tailscale). `cloudflared` runs on this host, so **phone traffic arrives from loopback**;
+bind address alone cannot distinguish callers. Use Collie's local-caller definition:
+
+- **Extension-facing** (`POST /api/pi-prompts`, `DELETE …`): accept only true local callers
+  (loopback peer **and** no `Cf-*` / forwarding headers); reject anything else. Optional
+  `COLLIE_BRIDGE_TOKEN` header check as defense-in-depth.
+- **Phone-facing** (`GET /api/pi-prompts`, `POST …/respond`): ride Collie's normal gates —
+  Access JWT verification **and** the pairing token, like every other `/api` route.
+
+Endpoints:
 
 - `POST /api/pi-prompts` — Extension registers an active prompt and holds the request open
   (or receives an `id` and waits on `GET /api/pi-prompts/:id/wait` via long-poll / SSE).
@@ -178,19 +191,28 @@ Neither desktop nor mobile may ever leave the other side stuck:
 
 1. Extension creates an `AbortController` (`ac`) and registers the prompt with Collie
    (non-fatal if Collie is down — logs nothing noisy and falls back silently to TUI-only).
-2. Extension launches **both** in parallel (`Promise.race`):
-   - **Desktop branch:** `ctx.ui.confirm(..., { signal: ac.signal })` or
-     `ctx.ui.custom(..., { signal: ac.signal })`.
-   - **Mobile branch:** awaits the Collie bridge response (linked to `ac.signal`).
+2. Extension launches **both** in parallel:
+   - **`confirm` (race):** `ctx.ui.confirm(..., { signal: ac.signal })` vs the mobile wait;
+     pi dismisses the dialog natively on abort (`ExtensionUIDialogOptions.signal`).
+   - **`ask` (single resolution path):** `ctx.ui.custom(factory, { blocked: … })` — the
+     factory captures `done(result)`; the component watches the mobile promise and calls
+     `done(mobileAnswer)`, desktop keys call `done(desktopAnswer)`. `custom()` resolves
+     once; guard against double-`done`. No `Promise.race`/signal needed for this kind.
 3. **If desktop wins:** `ac.abort()` cancels the mobile wait + fires `DELETE /api/pi-prompts/:id`
    so the card disappears from the phone immediately.
 4. **If mobile wins:** `ac.abort()` closes the active TUI modal cleanly, prints a concise
    one-line notice via `ctx.ui.notify("Answered from mobile", "info")`, and returns the
    structured answer directly to the Pi tool/hook.
 5. **Cleanup (`finally`):** Always ensures the prompt is deleted from Collie on exit/error so
-   stale cards never linger.
-6. **Optional OSC 7501 hint:** Emit OSC 7501 `state=blocked` before opening the prompt and
-   clear it on resolution so desktop multiplexer status badges also reflect the blocked state.
+   stale cards never linger. Note: while the agent is `blocked`, `herdr agent prompt` is
+   refused (`agent_blocked`); desktop-side cancel/relay uses pane input
+   (`herdr pane send-text`/`send-keys`), and the bridge respond path is unaffected.
+6. **Blocked status is native — use it, do not hand-roll OSC:** `confirm`/`select`/`input`
+   report OSC 7501 blocked status via `blockedKind` (defaults `permission`/`question`);
+   `ctx.ui.custom` takes `options.blocked` ("reports until `done()` is called"). Set it for
+   the ask widget so pane badges, Collie waiting-sort, and push eligibility work. Dedupe
+   bridge push against Collie's own waiting-push (same pane/prompt id) to avoid double
+   notifications.
 
 ---
 
@@ -200,9 +222,10 @@ Neither desktop nor mobile may ever leave the other side stuck:
 - A small, reusable TypeScript helper (`pi-collie-bridge.ts`) shared by interactive Pi
   extensions in this repo.
 - Integrating `bash-decision-guard.ts` (`confirm` prompt kind) with the bridge.
-- Forking or writing a clean replacement for `ask-user-question` (`ask` prompt kind: single or
-  multi-question, single/multi-select, optional note field, custom freeform option) with dual
-  TUI + Collie bridge support.
+- A lean **owned replacement** for `ask-user-question` (preferred over forking the npm
+  package `@juicesharp/rpiv-ask-user-question`): preserve the exact tool name/schema and
+  desktop shortcuts (arrows + `n` note), with dual TUI + Collie bridge support (`ask` kind:
+  single/multi-question, single/multi-select, note field, custom freeform option).
 - Forking `AltanS/collie` on a clean feature branch with isolated files:
   - Backend: localhost Pi prompt registry + endpoints + Web Push hook.
   - Frontend: pane overlay / drawer rendering `confirm` and `ask` shadcn cards + global
@@ -232,6 +255,10 @@ Neither desktop nor mobile may ever leave the other side stuck:
    exact 2–3 insertion points to minimize future rebase conflicts.
 
 **Exit criterion:** Confirmed TUI programmatic-dismiss mechanism + mapped Collie file paths.
+(The 2026-12-23 review already verified: `confirm` signal support, `custom` `done()`
+dismissal, native `options.blocked`/`blockedKind`, and `bridge/server.ts` + `bridge/push.ts`
+insertion points. Remaining: live dismiss test, stock-Collie confirm behavior at desktop
+pane width, and the exact pane-view mount component.)
 
 ### Phase 1 — ColliePWA Fork: Backend Side-Channel & Push Wiring
 1. Fork `AltanS/collie` and create a clean branch (e.g. `feat/pi-ui-bridge`).
@@ -291,15 +318,17 @@ note questions natively by tapping cards on mobile, or switch back to desktop mi
 Run a concise acceptance matrix on the target server:
 - [ ] **Mobile-wins `confirm`:** Tap Allow/Block on phone → desktop TUI modal closes cleanly,
       command runs or blocks as chosen.
-- [ ] **Desktop-wins `confirm`:** Press `y`/`n` in terminal → phone card disappears within 1 s.
+- [ ] **Desktop-wins `confirm`:** Answer with Enter/Escape in terminal (pi confirm keys are
+      Enter/Escape/arrows, not y/n) → phone card disappears within 1 s.
 - [ ] **Mobile-wins `ask`:** Tap option #2 + type a note on phone → desktop TUI closes cleanly,
       agent receives exact choice + note.
 - [ ] **Desktop-wins `ask`:** Choose option + `n` note in terminal → phone card disappears.
 - [ ] **Collie offline:** Stop Collie service → both extensions behave identically to stock TUI
       with zero delay or error noise.
 - [ ] **Push notification latency:** Phone locked → prompt triggers push within a few seconds.
-- [ ] **Security check:** Verify `/api/pi-prompts` rejects non-loopback requests and Collie
-      remains bound to private `tailscale serve` only (never `funnel`).
+- [ ] **Security check:** Extension routes reject requests carrying `Cf-*`/forwarding
+      headers; phone routes require Access JWT + pairing; Collie stays behind the operator's
+      front door (Cloudflare Tunnel + Access today), never an open funnel.
 
 ---
 
@@ -311,3 +340,7 @@ Run a concise acceptance matrix on the target server:
 | **Upstream Collie drift:** Forking a fast-moving repo can create merge pain. | Keep all custom code in two new files (`server/pi-prompts.ts`, `PiPromptCard.tsx`) with minimal 5–10 line glue edits in upstream files so rebasing stays mechanical. |
 | **Duplicate prompts / stale cards after Pi crash (`SIGKILL`):** Extension's `finally` block won't run on hard kill. | Give prompts a bounded TTL + optional PID liveness check (`process.kill(pid, 0)`) in Collie's bridge to auto-reap orphaned prompts. |
 | **Future multiplexer migration:** Moving from Herdr TUI to Zellij, Rex, or `herdr-core` later. | Keep pane correlation mux-agnostic (`HERDR_PANE_ID` / `ZELLIJ_PANE_ID` / `REX_BLOCK` / `TMUX_PANE` + `cwd` fallback). The bridge protocol itself has zero Herdr-specific logic. |
+| **Double notification:** native blocked-status push + bridge push both fire. | Dedupe by pane/prompt id in the bridge push hook. |
+| **Double `done()` / late mobile tap:** desktop key and mobile tap race; tap arrives after DELETE. | Guard `done` once; `respond` returns 404/409 cleanly after DELETE; phone dismisses the card on that response. |
+| **Front-door mismatch:** design originally assumed `tailscale serve`. | Deployment is Cloudflare Tunnel + Access (§19); gates per §3.3 (header-based local-caller check, Access+pairing on phone routes). |
+| **Command-name collisions across extensions:** observed to break command registration (spike §7). | Bridge helper uses unique command/tool names; confirm pi's duplicate-command loader behavior in Phase 1. |
