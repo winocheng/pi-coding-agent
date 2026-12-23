@@ -111,10 +111,10 @@ fork code touched. All exit criteria met.
   unique command names alongside it → both work; duplicate command names across the two
   extensions → neither extension's commands register (slash input reaches the model as
   text). Duplicate command names across extensions therefore break command registration;
-  the bridge helper must use collision-proof names. The foreign file was left untouched
-  (not ours to remove); no creation trace exists in any local pi session log or shell
-  history, so its author is unattributed (likely the parallel design session or an external
-  editor/sync).
+  the bridge helper must use collision-proof names. The foreign file was **removed
+  2026-12-23 18:03 local on owner instruction** (untracked, no local creation trace; author
+  unattributed — likely the parallel design session or an external editor/sync). Running
+  panes that had loaded it keep its commands until restart; new panes are clean.
 - Net effect for the design: emitting `herdr:blocked` around both prompt kinds is what
   makes stock Collie notice (state change → read → waiting-sort → push eligibility); the
   fork's cards then replace unreliable screen recognition for the two supported kinds.
