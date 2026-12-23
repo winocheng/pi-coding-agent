@@ -106,11 +106,15 @@ fork code touched. All exit criteria met.
 
 - A parallel session's untracked `.pi/extensions/spike-emit-blocked.ts` (repo project
   extensions) coincided with spike panes in the repo cwd registering **no** spike commands
-  at all; in a clean `/tmp` cwd everything registered. Suspected command-name collision
-  aborting extension command registration (mechanism unconfirmed). Consequences: the
-  bridge helper must use command/tool names that cannot collide with rpiv or other
-  extensions, and Phase 1 should confirm pi's duplicate-command loader behavior. The
-  foreign file was left untouched (not ours to remove).
+  at all; in a clean `/tmp` cwd everything registered. **Confirmed by three-condition test
+  (2026-12-23):** their extension alone in repo cwd → commands work; a second extension with
+  unique command names alongside it → both work; duplicate command names across the two
+  extensions → neither extension's commands register (slash input reaches the model as
+  text). Duplicate command names across extensions therefore break command registration;
+  the bridge helper must use collision-proof names. The foreign file was left untouched
+  (not ours to remove); no creation trace exists in any local pi session log or shell
+  history, so its author is unattributed (likely the parallel design session or an external
+  editor/sync).
 - Net effect for the design: emitting `herdr:blocked` around both prompt kinds is what
   makes stock Collie notice (state change → read → waiting-sort → push eligibility); the
   fork's cards then replace unreliable screen recognition for the two supported kinds.
