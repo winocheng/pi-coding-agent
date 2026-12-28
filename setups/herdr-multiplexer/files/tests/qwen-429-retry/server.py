@@ -17,4 +17,4 @@ class H(http.server.BaseHTTPRequestHandler):
             for c in chunks: self.wfile.write(b"data: " + json.dumps(c).encode() + b"\n\n")
             self.wfile.write(b"data: [DONE]\n\n")
     def log_message(self, *a): pass
-http.server.HTTPServer(("127.0.0.1", 8787), H).serve_forever()
+http.server.HTTPServer(("127.0.0.1", 8799), H).serve_forever()

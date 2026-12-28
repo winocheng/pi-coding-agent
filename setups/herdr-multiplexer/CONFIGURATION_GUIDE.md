@@ -1168,7 +1168,46 @@ session history is untouched. Scratch trial dir: `/tmp/tc-trial` (disposable).
 
 ---
 
-*Last updated: 2026-12-23 — orchestrator-first transparent-compact-pi trial (§23): mechanical
+## 24. Pi upgrade 1.8.0 → 1.12.0 and post-upgrade checks (2026-12-28)
+
+**Changelog audit (1.9.0 → 1.12.0).** The only breaking-badge release in range is **1.10.0**;
+its six breaking items are: `getShellConfig()` command transport (Windows Git Bash),
+`SessionManager.open(path)` sessionDir default, OpenRouter `openrouter-images` rename,
+`SettingsManager.get/setShowCacheMissNotices` removal (migrated to `notices.*`), codemode
+`reachesTools`/`registerPendingNamespace`, and telemetry removal. **None are used by this
+setup** (verified by grep over our extensions; no OpenRouter models, no codemode, no
+telemetry settings). 1.9.x, 1.11.0, 1.12.0 carry no breaking badge. `pi update` landed on
+1.12.0 (one release past the requested 1.11 review); 1.12.0 adds no breaking changes.
+Beneficial fixes for us: symlinked `AGENTS.md`/extension dedup (our profiles are
+symlink-heavy), broader transient-error retries, DeepSeek cache-preserving prompt updates,
+Qwen thinking-toggle fix, and the >120k-entry compaction stack-overflow fix.
+
+**Checks (all on 1.12.0):**
+
+| Check | Result |
+|---|---|
+| All four profiles headless load | clean; only the known benign pi-until peerDependencies warning (still a warning) |
+| Orchestrator TC tools / designer `generate_image` | registered |
+| Decision-guard suite (parity + live) | **50/50** |
+| 429 regression fixture | control aborts; fixed retries to OK, 2 requests — reclassifier still needed on 1.12 |
+| Worker spawn smoke (`herdr-worker`) | spawn → prompt → `WORKER RESULT` → close; model `deepseek-v4.1-flash-1214` |
+
+**Fixture bug found and fixed:** the 429 fixture's fake provider used port **8787**, which
+Collie's bridge now occupies (the fixture predates Collie). The fake server could not bind
+and pi talked to Collie instead — both arms failed identically. Moved to **8799**
+(`server.py`, `fake-provider.ts`); fixture green again.
+
+**Notes.** Running panes keep the 1.8.0 binary until restarted; new spawns use 1.12.0.
+The `pi-modulator` trial's Pi ≥ 1.9 gate is now satisfied — the trial awaits an owner go.
+
+---
+
+*Last updated: 2026-12-28 — Pi upgraded 1.8.0 → 1.12.0 after a breaking-change audit
+(§24): only 1.10.0 breaking items in range, none used; all four profiles, guard suite
+50/50, 429 fixture, and worker spawn verified; fixture port collision with Collie fixed
+(8787 → 8799). Modulator trial gate satisfied.*
+
+*Earlier (2026-12-23) — orchestrator-first transparent-compact-pi trial (§23): mechanical
 verbatim compaction (no compaction model call), lookup on deepseek flash, default 25% cap per
 owner, retain-reads for DESIGN.md + umbrella roadmap; compatibility verified on pi 1.8.0/node
 v26; observe one child-change cycle before wider rollout.*
