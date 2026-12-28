@@ -1,9 +1,14 @@
 # Design & Setup Runbook: 3-Profile OpenSpec Orchestrator + Worker (v1)
 
-**Status:** Steps 1–8 executed and verified on the target (`minecraft-wino`) on 2026-12-07,
-including the interactive spawn and escalation smoke tests. Verified outputs, fixes, and
-operational findings are recorded in [`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md)
-(sections 4–11).
+**Status:** Steps 1–9 executed and verified on the target (`minecraft-wino`)
+(2026-12-07 – 12-13), including interactive spawn, escalation smoke tests, and the worker
+UI loop. Post-verification additions, all recorded in
+[`CONFIGURATION_GUIDE.md`](./CONFIGURATION_GUIDE.md) (§12–§23): per-role model split
+(worker `deepseek-v4.1-flash-1214`, orchestrator `qwen4-max`; Neon move closed 2026-12-24),
+designer role with `generate_image`, Qwen 429 reclassifier, git-write fast path,
+orchestrator-only greenfield skill, ColliePWA mobile door live via Cloudflare Tunnel +
+Access (phone-verified), transparent-compact orchestrator trial, and accepted
+portrait/dialog UX limits.
 
 ---
 
@@ -442,8 +447,12 @@ Then pick up the changes in live sessions:
      - **`tuios`** (if preferring TUI-native multi-agent primitives like `ask-agent`/`start-agent`); or
      - **`herdr-core` + `Herdr.app` / Rex** (if deciding later to move to a native GUI + official
        mobile app once `herdr-core` matures past v0.1 or Rex's Windows app leaves alpha).
-  3. **Mobile UI** — trial `ColliePWA` first (`COLLIE_MUX=herdr`); keep it across multiplexer
-     swaps or replace independently with `zellij web`, Herdr Mobile, or Rex Mobile if needed.
+  3. **Mobile UI** — **trial done:** ColliePWA live (`COLLIE_MUX=herdr`) behind Cloudflare
+     Tunnel + Access, phone-verified end-to-end (guide §19–§21); portrait/dialog UX limits
+     accepted as-is. Structured-UI fork proposed in v2
+     (`DESIGN-collie-pi-ui-bridge.md`, Phase 0 spike complete, direction undecided). Keep
+     Collie across multiplexer swaps or replace independently with `zellij web`, Herdr
+     Mobile, or Rex Mobile if needed.
 - **Lessons from the first real slice (2026-12-09):**
   - *Done 2026-12-10:* Orchestrator prompt updated for **fresh worker per child change**,
     **dependency pass at propose time**, and **lean briefs** (pointing at `tasks.md`/`design.md`
@@ -470,12 +479,15 @@ Then pick up the changes in live sessions:
     supervisor ever needs to detect stalled dialogs.
   - Upstream Herdr binary quirks (`herdr agent wait` hangs, `herdr agent read` requiring
     `--source visible` while working) stay avoided by policy — no binary fork needed.
+  - **Partially superseded (2026-12-23 spike):** dialog visibility is solved by emitting
+    `herdr:blocked` (rpiv contract) plus the v2 bridge design; `agent prompt` is refused
+    while blocked, so turn-signal's metadata file would still help stale-wake cases. Parked.
 - **Docker Sandboxes:** Run worker agents inside [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/)
   for true OS-level isolation, then relax or unlink `bash-decision-guard.ts` on the worker
   while keeping `role-guard.ts`.
 - **Model split:** worker on `deepseek-v4.1-flash-1214` (done 2026-12-15, worker-scoped
-  `models.json`); orchestrator stays `qwen4-max` until Gemini 4 Neon's billing gate lifts,
-  then set `~/.pi-orchestrator/settings.json` to `google-vertex/gemini-4-neon`.
+  `models.json`); orchestrator stays `qwen4-max` — the Gemini 4 Neon move was **closed
+  2026-12-24 by owner decision** (billing gate never lifted; see v2 README).
 - **Multiple parallel workers:** Add a `--worktree` flag to `herdr-worker spawn` wrapping
   `herdr worktree create` and switch to `/tmp/herdr-runs/<id>/report.md` hand-off files (plus
   specialized worker profiles if you want backend-only vs. frontend workers).

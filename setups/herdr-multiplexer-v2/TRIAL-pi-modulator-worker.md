@@ -1,6 +1,9 @@
 # Trial & Configuration Runbook: `@pathguided/pi-modulator` on `~/.pi-worker`
 
-**Status:** Pending controlled trial on target server.
+**Status:** Pending controlled trial on target server. **Blocked on Pi ≥ 1.9** — the target
+runs 1.8.0 (1.11.0 available as of 2026-12-23); the upgrade is a separate decision requiring
+a compatibility pass over our extensions, pi-until, and transparent-compact. Node
+prerequisite met (v26.14.0 ≥ 22.19.0). Verified 2026-12-24: not installed in any profile.
 
 **Why worker-only:** `~/.pi-worker` runs `deepseek-v4.1-flash-1214` (the exact workhorse model
 family `pi-modulator` was built and tuned for). General `pi` (`~/.pi/agent`) and `pi-orch`
@@ -18,8 +21,10 @@ node -v
 pi --version
 ```
 
-If Pi is still on `1.8.x`, upgrade Pi first and verify your existing `pi` / `pi-orch` /
-`~/.pi-worker` profiles still start cleanly before installing `pi-modulator`:
+Checked 2026-12-24: `node v26.14.0` ✓; `pi 1.8.0` ✗ (needs ≥ 1.9). Upgrade Pi first and
+verify all four profiles (`pi`, `pi-orch`, worker, designer) plus their extensions
+(role-guard, decision-guard, 429-reclassify, herdr-agent-state, image-gen, pi-until,
+transparent-compact) still load and behave before installing `pi-modulator`:
 
 ```bash
 npm install -g @earendil-works/pi-coding-agent@latest

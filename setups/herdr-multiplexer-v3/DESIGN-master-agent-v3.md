@@ -2,6 +2,15 @@
 
 **Status:** Early vision & architecture draft (planned after v1/v2 coding + mobile polish).
 
+**Prerequisite state (2026-12-24):** v1 is verified and extended (designer role, model
+split, 429 reclassifier, greenfield skill — guide §12–§23). v2 mobile polish is partly
+done: the ColliePWA door is live via Cloudflare Tunnel + Access and phone-verified; the
+structured-UI bridge passed its Phase 0 spike and awaits an owner direction decision; the
+`pi-modulator` worker trial is pending, gated on a Pi ≥ 1.9 upgrade. v3 remains a draft —
+no implementation started. Some building blocks already exist: Collie's `durable` source
+(upstream ≥ 1.22) for a mobile surface, and `pi-until` for in-session watches (its ~23 d
+cap means reboot-proof cadences still need systemd/cron, per the standing watch rules).
+
 **Goal:** Layer a self-hosted, always-on personal master agent ("Chief of Staff / Companion")
 **above** the existing Herdr + Pi coding stack so it can oversee all coding sessions, connect
 to personal tools (email, calendar, web watches), remember preferences long-term, and reach
