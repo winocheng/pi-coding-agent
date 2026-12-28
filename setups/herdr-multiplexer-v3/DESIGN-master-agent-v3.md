@@ -23,7 +23,7 @@ coding stack, v3 introduces a **two-tier split** on the home server:
 │ Mobile Surface: Telegram / Discord bot AND/OR ColliePWA `durable` source  │
 │                                                                           │
 │  • Warm persona (`PERSONA.md`) + configurable check-in cadence            │
-│  • Inspectable, editable, forgettable long-term memory (SQLite/Markdown)  │
+│  • Inspectable, editable, forgettable OKF memory + CN/EN/JP hybrid index  │
 │  • Goal tracker + durable cron/event scheduler (survives reboots)         │
 │  • Host-side Security Sentinel (scoped approvals + System One risk check) │
 │  • Full audit trail ("what I did" + "what I plan to do next")             │
@@ -66,7 +66,7 @@ feature set and how each maps to a self-hosted home-server architecture.
 | 2 | **Host-side Security Sentinel + Scoped Approvals** | A separate security agent checks every connector action and outbound request against granted permissions. Approvals can be **one-time, session-scoped, task-scoped, time-bounded, or persistent**. | Reuse our **System One (`decision-model`)** pattern as a host-side policy gate on Tier 1 tool calls, plus a small SQLite `permissions` table supporting *once / this task / 24h / always* scopes with 1-tap approval cards. |
 | 3 | **Blind Credential Vault** | Credentials/OAuth tokens live in host storage; the agent invokes connectors without ever seeing raw passwords or tokens. | Keep all OAuth/IMAP/API secrets in a host-side connector daemon/env **unreachable by the agent** (no raw `bash` or file-read on secret dirs); expose only typed RPC tools (`list_email`, `draft_email`, `list_calendar`). |
 | 4 | **Complete Audit Trail ("Did & Plans To Do")** | Shows a full log of every action taken, every permission approved, and every upcoming planned/scheduled step; user can ask *"what are you doing and what can you access?"* | Log every tool call, approval decision, and scheduled job in SQLite (`audit_log`, `scheduled_jobs`) and expose a `/audit` command + read-only web view so the agent can always answer truthfully from ground truth. |
-| 5 | **Inspectable, Editable, Forgettable Memory** | Remembers details mentioned once (people, preferences, dietary notes, active projects), lets users view/edit memories, or say *"forget X"*. | Store memories as clean, human-readable Markdown/SQLite records (`people`, `preferences`, `projects`, `facts`) with source timestamps. Add explicit `remember` / `forget` tools and let the user edit files directly. |
+| 5 | **Inspectable, Editable, Forgettable Memory** | Remembers details mentioned once (people, preferences, dietary notes, active projects), lets users view/edit memories, or say *"forget X"*. | Store Warm memory as a git-tracked **Open Knowledge Format (OKF v0.3)** bundle (`people/`, `projects/`, `preferences/`, `goals/`, `commitments/`) with provenance (`sources`), trust (`generated`/`verified`), and freshness (`status`/`stale_after`). Edit in VS Code/Obsidian or delete any file to forget. |
 | 6 | **Goal-Driven Background Work & Check-In Cadence** | Turns a high-level goal into a multi-step plan, advances it in the background while the app is closed, and lets the user tune how often it checks in. | Use `pi-durable` persistent goal records + scheduled wakeups with a configurable **cadence policy** (quiet hours, urgent-interrupt vs. morning/evening digest). |
 | 7 | **Dedicated Agent Email ("Muse Mail")** | Gives the agent its own email address so users can forward/CC receipts, invites, or threads without exposing their entire primary inbox immediately. | **Huge Day-1 win:** Create a dedicated mailbox/alias (e.g., `agent@<domain>` or dedicated Gmail/Fastmail alias) that you forward/CC items to *before* ever connecting your primary inbox. |
 | 8 | **Selective / Proactive Email Triage** | Scans email proactively to surface only what matters instead of downloading/dumping the whole inbox into context. | Run a cheap, **tool-less** triage pass on new unread headers/snippets to flag urgent items and extract structured facts, passing only curated summaries to the Master Agent. |
@@ -114,29 +114,49 @@ keeps the UX stripped-down and human through four invariants:
 
 ---
 
-## 4. Context & Knowledge Management (Bounded Context Over Months)
+## 4. Context & Knowledge Management (OKF v0.3 + Trilingual Hybrid Search)
 
 To prevent the single chat thread from ever overflowing the context window while retaining
-months of personal history, Tier 1 separates **isolated backstage execution** from a **3-tier
-knowledge store** (all in SQLite + inspectable Markdown):
+months of **trilingual (Chinese / English / Japanese)** personal history, Tier 1 separates
+**isolated backstage execution** from a **3-tier knowledge store** combining **Open Knowledge
+Format (OKF v0.3)** as the canonical Warm source of truth with a rebuildable **multilingual
+hybrid search index**:
 
 1. **Isolated backstage turns (zero pollution):** Each background sweep (email triage, calendar
    diff, coding-pane poll) runs in its own throwaway micro-context, writes only compact
-   structured facts/candidates to SQLite, and is discarded immediately. Raw inbox text never
-   enters the main chat history.
+   structured facts/candidates to SQLite or OKF, and is discarded immediately. Raw inbox text
+   never enters the main chat history.
 2. **3-tier memory hierarchy:**
-   - **Hot (always in prompt, ~1–2 KB budget):** `PERSONA.md` + a tiny pinned `PROFILE.md`
+   - **Hot (always in prompt, ~1.5–3 KB budget):** `PERSONA.md` + a tiny pinned `PROFILE.md`
      (core preferences, quiet hours, VIP contacts, active goals) + rolling last ~10–15 front-stage
      turns + a compact rolling summary of older turns.
-   - **Warm (retrieved on demand via SQLite FTS5 / tags):** Structured memory cards
-     (`people`, `projects`, `preferences`, `commitments`, `episodes`) with timestamps,
-     confidence/recency, and source links. Loaded only when a tool query or topic matches.
-   - **Cold (append-only archive, never auto-loaded):** Full chat transcripts, `audit_log`, and
-     digested event history — searchable only when explicitly asked (*"what did Alex say last
-     month?"*).
-3. **Nightly consolidation & decay:** A quiet background job merges duplicate facts, resolves
-   contradictions (newer fact supersedes older), archives completed goals, and decays stale
-   ephemeral items so the Hot and Warm tiers stay crisp and bounded indefinitely.
+   - **Warm — Canonical Source of Truth (Git-tracked OKF v0.3 bundle):**
+     Plain Markdown concept files with YAML frontmatter under `~/.master-agent/memory/`
+     (`people/`, `projects/`, `preferences/`, `goals/`, `commitments/`), plus auto-generated
+     `index.md` files for **progressive disclosure** and cross-linked graph edges (viewable via
+     Obsidian or OKF's bundled `viz.html`). Uses OKF v0.3 built-in fields:
+     - `tags`: canonical + trilingual aliases (e.g. `[alex, アレックス, 亚历克斯]`)
+     - `sources`: provenance links (chat timestamp, email ID, calendar invite)
+     - `generated` / `verified`: trust tiers (agent-inferred vs. user-confirmed)
+     - `status`, `superseded_by`, `stale_after`: lifecycle, contradiction tracking, and expiry
+     *(Enterprise OKF extras like `Attested Computation` are optional and omitted.)*
+   - **Warm — Derived Hybrid Search Index (SQLite, rebuildable from OKF):**
+     Standard whitespace FTS5 struggles on CJK segmentation and cannot do cross-lingual recall
+     (e.g., saving a fact in Chinese and querying in English or Japanese). The index therefore
+     pairs:
+     - **Dense multilingual embeddings** (`sqlite-vec` + a multilingual model such as `bge-m3`
+       or `Qwen3-Embedding`) for cross-lingual CN ↔ EN ↔ JP semantic recall, and
+     - **Lexical keyword search** (SQLite FTS5 with `trigram` tokenizer) for exact names,
+       dates, project slugs, and CJK substrings,
+     combined via **Reciprocal Rank Fusion (RRF)** to return top OKF concept paths for the
+     agent to read on demand.
+   - **Cold (append-only SQLite archive, never auto-loaded):** `pi-durable` runtime state, full
+     chat transcripts, `audit_log`, `scheduled_jobs`, and reaction calibration scores —
+     searchable only when explicitly asked (*"what did Alex say last month?"*).
+3. **Nightly consolidation & decay:** A quiet background job merges duplicate OKF concepts,
+   marks superseded facts (`status: superseded`, `superseded_by`), expires items past
+   `stale_after`, regenerates `index.md`, commits the git diff (easy to inspect/revert), and
+   re-indexes changed files into SQLite so Hot and Warm tiers stay crisp indefinitely.
 
 ---
 
@@ -174,7 +194,9 @@ execution** creates an indirect prompt-injection hazard. Tier 1 enforces four ha
 - `message_orch(target, text)` — relays your conversational reply or new task to `pi-orch`.
 
 ### Personal & Companion Tools
-- `memory_list` / `memory_upsert` / `memory_forget` — inspectable personal knowledge base.
+- `memory_search` / `memory_browse` / `memory_upsert` / `memory_forget` — trilingual hybrid
+  search (`sqlite-vec` + FTS5 trigram + RRF) and progressive `index.md` browsing over the
+  git-tracked OKF v0.3 bundle.
 - `goal_create` / `goal_update` / `schedule_job` / `list_audit_log` — background goal plans,
   durable alarms/cron, and transparency queries.
 - `email_list_unread` / `email_read_summary` / `email_draft` / `email_send` *(approval-gated)*.
@@ -193,7 +215,9 @@ Each stage ships standalone value without requiring later stages:
 ### Stage 2 — Always-On Master Agent Core (`pi-durable`)
 - Stand up a single `pi-durable` service on the server under `systemd` with SQLite persistence.
 - Author `PERSONA.md` (warm, approachable tone, brevity, quiet hours, proactivity rules) and
-  inspectable Markdown/SQLite memory (`remember` / `forget`).
+  initialize the git-tracked **OKF v0.3** memory bundle (`~/.master-agent/memory/`, adopting
+  `okf-generate` / `okf-consume` skills) + SQLite multilingual hybrid index (`sqlite-vec` +
+  FTS5 trigram + RRF).
 - Connect a mobile chat surface (**Telegram bot** for casual companion UX + voice notes, and
   optionally **ColliePWA `durable` source** so it appears beside coding panes).
 - Migrate multi-day watches (replacing `pi-until` long-alarm workarounds) to `pi-durable`'s
