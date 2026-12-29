@@ -246,10 +246,11 @@ forum threads in Sources, and ask for the Neon eligibility restriction to be lif
 
 ### Tracking the upstream Neon gate
 
-Threads watched for a fix. Status checked 2026-12-14: **no fix announced**; latest
-activity Nov 27–30, 2026. Each scheduled check also runs a brief web search for new
-reports, workarounds, or fixes beyond these threads; promising new sources join the
-table.
+Threads watched for a fix. Status checked 2026-12-24 (**final**): gate still
+intermittent — retest round 1 passed 5/5, round 2 fell to 1/5 (6/10 overall). No fix
+announced in any tracked thread. Per owner decision, the restriction is treated as
+permanent for this account and the recurring watch is closed. Each scheduled check also
+ran a brief web search beyond these threads; promising new sources joined the table.
 
 | Thread | What it establishes | Last activity seen |
 |---|---|---|
@@ -257,6 +258,21 @@ table.
 | [Carbon intermittent 403 (205724)](https://discuss.ai.google.dev/t/gemini-4-carbon-on-vertex-ai-intermittent-403-access-requires-an-eligible-paid-billing-account-same-model-returns-200-and-403-within-minutes/205724) | Matches our 200/403 alternation exactly. Cites a **resolved Nov 16 case**: the account team confirmed a conservative default restriction on newest top-tier models at billing-account level, and lifted it. Also: a Basic (billing-only) support plan cannot open technical cases — use the sales rep or [Google Cloud Forum](https://discuss.google.dev/c/google-cloud/14) instead. | Nov 26, 2026 |
 | [Neon in Antigravity, India (206379)](https://discuss.ai.google.dev/t/403-permission-denied-on-gemini-4-neon-in-antigravity-paid-gcp-account-india-pay-as-you-go/206379) | Staff reply (Nov 30): try US/Europe region; verify billing eligibility via Cloud Support. Same gate, different client. | Nov 30, 2026 (staff reply) |
 | [India billing + Neon/Carbon (202991)](https://discuss.ai.google.dev/t/india-billing-developer-program-credits-on-gemini-api-prepay-gemini-4-neon-carbon-403-on-vertex/202991) | More affected APAC accounts; Neon/Carbon work on a paid AI Studio key while Vertex 403s. | Nov 20, 2026 |
+| [HK Neon/Carbon 403 (212358)](https://discuss.ai.google.dev/t/hong-kong-gemini-4-neon-carbon-403-eligible-paid-billing-account-on-vertex-ai-hydrogen-argon-fine-on-same-project/212358) | Same symptoms on an org-owned HKD account. Staff (Dec 11): contact sales rep or the Cloud forum. One community claim that the 403 is a mislabeled 429 — unverified. | Dec 11, 2026 (staff reply) |
+| [Malaysia consistent 403 (215245)](https://discuss.ai.google.dev/t/gemini-4-carbon-and-neon-consistently-return-http-403-despite-active-paid-billing/215245) | Individual developer, Neon+Carbon always 403, argon/hydrogen fine. Staff (Dec 17): same sales-rep boilerplate, no eligibility answer. | Dec 17, 2026 (staff reply) |
+| [India Antigravity, all Gemini 4 (205329)](https://discuss.ai.google.dev/t/gemini-4-neon-carbon-argon-and-hydrogen-fail-with-403-on-antigravity-pay-as-you-go-india/205329) | Program-credit-funded account; all four Gemini 4 models 403 there. Staff (Dec 3): India is on the availability list; billing eligibility only checkable via Cloud Support. | Dec 3, 2026 (staff reply) |
+| [HK AI Podcast, Dec 2026](https://hongkongaipodcast.com/blog/gemini-api-ai-studio-hong-kong) | Independent HK repro on a billed HK-card project: 3/12 Neon calls pass, all Carbon fail; hydrogen/argon always pass. Express mode (no billing) serves Neon+Carbon. Suggests uneven rollout of the access rule across backends. | Dec 11, 2026 |
+
+**Policy development (found 2026-12-19).** The official
+[Neon model card](https://docs.cloud.google.com/gemini/platform/models/gemini/4-neon)
+now states: "To maintain platform reliability, capacity, and security, Gemini 4 Neon
+is available to verified enterprise customers in select regions." The card also
+classifies Neon as a Google Frontier Model under Section 34 of the Service Specific
+Terms. The 403 gate is therefore documented policy, not only a rollout bug. For an
+individual HK-billed account, expect to need enterprise verification or an
+account-team exemption (the Nov 16 precedent). When contacting the sales rep or
+Cloud Support, ask what "verified enterprise customer" requires and whether this
+billing account can qualify.
 
 Notes from the check:
 
@@ -274,6 +290,112 @@ for i in 1 2 3 4 5; do pi -p --provider google-vertex --model gemini-4-neon \
 ```
 
 Require 5/5 before moving the orchestrator (step 7 switch snippet).
+
+**Owner decision (2026-12-23, executed 2026-12-24).** Run one final check on
+2026-12-24, then close the recurring watch. If the gate still blocks, treat the
+restriction as permanent for this account. The way forward under evaluation: reach
+Neon through **Antigravity** instead of direct Vertex calls — see the evaluation below.
+Outcome: the final check ran on 2026-12-24, the gate still blocks intermittently, and
+the watch was closed.
+
+### Antigravity route evaluation (2026-12-24)
+
+Research only — nothing was installed and no pi config changed. Facts below come from
+official Antigravity docs and pricing pages, fetched 2026-12-24; forum reports are
+labelled as such.
+
+**How Neon is reached through Antigravity.**
+
+| Route | Neon? | Billing gate risk | Notes |
+|---|---|---|---|
+| Personal Google AI Pro ($19.99/mo) or Ultra (from $99.99/mo), account sign-in | ✅ paid plans (trials: limited models) | **Bypasses the GCP gate** while inside subscription quota — forum report (William8, Nov 25): Standard subscription works; only Pay-As-You-Go overages hit the 403 | Quota refreshes every 5 h with weekly caps; shared across Gemini models |
+| Antigravity Free / Plus | ❌ (Helium + Hydrogen only) | — | Neon needs Pro or above |
+| Antigravity Pay As You Go (GCP project linked) | ✅ listed | **Same 403 gate** — forum threads 206379, 205329, 204677 | Uses the same billing-account eligibility check as direct Vertex |
+| Gemini API key mode (`GEMINI_API_KEY` + `modelProvider: "gemini"`) | ✅ paid API | Gemini API **does not serve HK** (location block, HTTP 400) | Not viable from HK |
+| ADC mode (`AGY_ADC_AUTH=true`, GCP project) | ✅ listed | Same Vertex gate | Equivalent to our current direct calls |
+| Gemini Team / Workspace PAYG / Enterprise | ✅ | Eligibility rules differ (Workspace admin docs) | Org route; invoiced/reseller accounts excluded from PAYG |
+
+**CLI and headless use.** The `agy` CLI supports headless runs: `agy -p "prompt"`
+(official headless docs). It uses cached credentials — sign in once interactively
+(`agy login`, or `agy login --no-browser` over SSH). Select Neon with
+`--model gemini-4-neon-xhigh` (effort levels low/medium/high/xhigh). Inside Antigravity
+the Neon context is **512K**, not the API's 1M. Antigravity also has an Orchestrator
+mode: Neon plans, a faster executor implements — available on Pro/Ultra.
+
+**Can pi route through it?** Yes — via a community bridge, chosen by the owner on
+2026-12-29 (see below). Antigravity subscription quota has no documented public API,
+but the bridge drives the official `agy` CLI as a subprocess. A raw proxy via
+`GOOGLE_GEMINI_BASE_URL` remains undocumented for subscription quota and is not
+recommended.
+
+### pi integration: owner-chosen bridge (decision 2026-12-29)
+
+**Decision.** When the owner subscribes to Google AI Pro, install
+`@estebanforge/pi-antigravity-bridge` and run Neon through it. Nothing is installed
+yet; this section is the reference for that day.
+
+**What it is.** A pi extension (MIT, EstebanForge). It registers `antigravity/gemini-*`
+models in pi's `/model` picker and adds an `AskAntigravity` delegation tool. Verified
+on npm 2026-12-29: v1.24.7, actively maintained (~5.8k weekly downloads).
+
+**How it works.** It spawns the official, unmodified `agy` CLI. The default engine is
+`agy acp` (JSON-RPC over stdio); a stream-json CLI engine is the fallback. The
+extension never reads or reuses your OAuth token and never calls Google's backend
+itself. Turns run on your Antigravity subscription quota; pi reports zero cost unless
+you set a price override. Multi-turn resumes via persisted agy conversation ids.
+
+**Setup on the day.**
+
+1. Subscribe to Google AI Pro (paid plan — trials get limited models).
+2. Install the `agy` CLI and sign in once: `agy login` (or `agy login --no-browser`
+   over SSH). Confirm Neon appears in `agy models`.
+3. Run `pi install npm:@estebanforge/pi-antigravity-bridge`.
+4. Pick the Neon model in `/model` (ids are slugified from `agy models`, e.g.
+   `antigravity/gemini-4-neon-*`; confirm the exact id at install time).
+
+Requirements check (2026-12-29): the bridge needs pi `^1.9.0`; this machine runs
+1.12.0 — satisfied.
+
+**Caveats to remember.**
+
+- agy's edits land directly on disk; pi's inline diff review does not engage for them.
+- No per-action approval by default; an optional approval gate exists.
+- The stream-json engine passes `--agent`; Google briefly weighted those requests at
+  4× quota (reverted server-side 2026-11-30). The default acp engine never passes
+  `--agent`. Check `/usage` before trusting quota assumptions.
+- Neon inside Antigravity has a 512K context, not the API's 1M.
+- Keep AI credit overages off so usage never falls into the gated PAYG path.
+
+**ToS position.** The author argues spawning official binaries is compliant: Google's
+February 2026 enforcement targeted token-reuse tools, not CLI spawning. It remains a
+gray area — Google can suspend accounts at its discretion. Re-check enforcement news
+before subscribing. This is the author's engineering analysis, not legal advice.
+
+Sources: [npm](https://www.npmjs.com/package/@estebanforge/pi-antigravity-bridge),
+[pi.dev package page](http://pi.dev/packages/@estebanforge/pi-antigravity-bridge),
+[GitHub](https://github.com/EstebanForge/pi-extensions) (all accessed 2026-12-29).
+
+**HK availability.** Antigravity added HK/Macau on 2026-12-03 (HK AI Podcast report;
+confirm against the official availability list before subscribing). The Gemini API
+region block is separate and still excludes HK.
+
+**Assessment.** The viable personal route is a **paid Google AI Pro subscription +
+Antigravity account sign-in**, using Neon inside the subscription quota. It sidesteps
+the GCP billing gate that blocks our Vertex key, at a flat $19.99/mo. pi reaches it
+through the owner-chosen `@estebanforge/pi-antigravity-bridge` extension (above).
+Limits: 512K context, quota caps, agy edits bypass pi's diff review. Overage beyond
+quota falls back to the gated PAYG path, so keep the "Enable AI credit overages" switch
+off unless the gate lifts.
+
+Sources: [Choose a model](https://antigravity.google/docs/models/),
+[Plans](https://antigravity.google/docs/plans/),
+[Pricing](https://antigravity.google/pricing/),
+[Authenticate](https://antigravity.google/docs/install/),
+[Headless mode](https://antigravity.google/docs/cli/headless/),
+[Gemini API mode](https://antigravity.google/docs/gemini-api/),
+[Workspace setup](https://knowledge.workspace.google.com/admin/generative-ai/gemini-for-business/set-up-antigravity),
+forum threads 204677 / 206379 / 205329 (gate evidence),
+[HK AI Podcast](https://hongkongaipodcast.com/blog/gemini-api-ai-studio-hong-kong) (HK date).
 
 ## Rotation and destroy warnings ⚠️
 
@@ -311,6 +433,9 @@ Read this before any destroy or key rotation.
 | Orchestrator defaults | ✅ 2026-12-09 | Brief Neon switch, then reverted to qwen4-max per owner decision (`ORCH-QWEN-OK`); worker unchanged (`WORKER-QWEN-OK`); auth.json shared via symlink |
 | Non-interactive auth config | ✅ 2026-12-09 | `google-vertex` entry merged into `~/.pi/agent/auth.json`; docs.pi.dev/latest/providers confirms the `env` format |
 | Orchestrator on Neon, worker on Qwen | ⏸ deferred | Owner decision 2026-12-09: stay on qwen4-max; revisit after GCP lifts the gate or a better Qwen orchestrator model ships |
+| Final Neon gate check | ⚠️ still gated, 2026-12-24 | Round 1: 5/5 `NEON-OK`; round 2: 1/5 (6/10 overall). No fix in tracked threads. Restriction treated as permanent per owner decision; recurring watch closed |
+| Antigravity route researched | ✅ 2026-12-24 | Official docs + pricing fetched; evaluation section in step 7. Viable route: paid Google AI Pro + account sign-in; `agy` headless CLI |
+| pi bridge chosen for Antigravity | ✅ 2026-12-29 | Owner decision: `@estebanforge/pi-antigravity-bridge` (npm v1.24.7 verified; pi ^1.9.0 peer satisfied by local 1.12.0). Not installed; setup reference recorded for subscription day |
 
 ## Sources
 

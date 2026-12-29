@@ -1,6 +1,6 @@
 # herdr-multiplexer v2 — Gemini 4 Neon credentials
 
-**Status: setup complete; Neon orchestrator move deferred.** OpenTofu created the
+**Status: setup complete; Neon orchestrator move closed (2026-12-24).** OpenTofu created the
 inference identity and pi authenticates with it (verified 2026-12-09). `gemini-4-neon`
 replies only intermittently — a known billing-account gate for APAC accounts (guide
 steps 6–7). Owner decision: the orchestrator stays on `qwen4-max`; the Gemini connection
@@ -57,6 +57,12 @@ The operator key never reaches pi. The inference key never runs tooling.
 
 ## Next step
 
-Revisit the Neon move (guide step 7) when Google lifts the billing gate, or when a
-better Qwen orchestrator model ships. To unblock Neon, contact Google Cloud support with
-the project and billing account IDs (guide step 7).
+The Neon wait is closed (owner decision, 2026-12-24): the final check still hit the
+intermittent 403 gate, so the restriction is treated as permanent for this account.
+The orchestrator stays on qwen4-max. The evaluated way forward is the **Antigravity
+route** — a paid Google AI Pro subscription reaches Neon inside subscription quota,
+outside the GCP billing gate. pi connects through the owner-chosen
+`@estebanforge/pi-antigravity-bridge` extension (decision 2026-12-29; setup steps and
+caveats in the guide, "Antigravity route evaluation"). Nothing is installed yet. To
+unblock direct Vertex Neon instead, contact Google Cloud support with the project
+and billing account IDs and ask about "verified enterprise customer" eligibility.
