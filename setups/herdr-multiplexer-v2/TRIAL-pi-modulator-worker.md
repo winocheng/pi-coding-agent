@@ -244,7 +244,10 @@ rule for future spawns. Defaults remain `mode=active`, `role=chat`.
 
 **Pending owner decision (runbook §4):** permanent role — `chat` (0 start bytes, proven
 in B) or `build` (C passed; adds finish gates with one observed win; habit rules
-unexercised). If permanent config is adopted, apply §4.1 (herdr-worker env passthrough
+unexercised). Code-level compatibility review of `build` vs this setup:
+[`REVIEW-modulator-build-compat.md`](./REVIEW-modulator-build-compat.md) — **APPROVE**, no
+blockers (input mutation is timeout-param only; finish holds bounded; no hook/tool/git
+conflicts). If permanent config is adopted, apply §4.1 (herdr-worker env passthrough
 incl. `PI_MODULATOR_NO_REVIEW=1`) and the §4.2 worker-prompt bullet. Until then the
 interim config above keeps spawns safe. Trial tree `/tmp/modulator-trial` left for
 inspection (real completed work: codenames 1.1–1.3, decrypto 1.1–1.2, uncommitted).

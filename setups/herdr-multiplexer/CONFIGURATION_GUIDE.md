@@ -1213,8 +1213,10 @@ suppressed; habit rules unexercised). Full evidence and scorecards:
 
 Interim safety: `disabled_rules: fresh-self-review` in `/root/.config/modulator/config.json`
 (worker-scoped in effect; enforces always-no-review for future spawns). Defaults stay
-`active`/`chat`. **Permanent role choice (chat vs build) and runbook §4 config await owner
-decision.** Trial tree `/tmp/modulator-trial` retains the completed, uncommitted work.
+`active`/`chat`. Code-level compatibility review of `build` mode vs our guards, hooks,
+watches, and Collie: [`../herdr-multiplexer-v2/REVIEW-modulator-build-compat.md`](../herdr-multiplexer-v2/REVIEW-modulator-build-compat.md)
+— APPROVE, no blockers. **Permanent role choice (chat vs build) and runbook §4 config await
+owner decision.** Trial tree `/tmp/modulator-trial` retains the completed, uncommitted work.
 
 ---
 
