@@ -1202,7 +1202,27 @@ The `pi-modulator` trial's Pi ≥ 1.9 gate is now satisfied — the trial awaits
 
 ---
 
-*Last updated: 2026-12-28 — Pi upgraded 1.8.0 → 1.12.0 after a breaking-change audit
+## 25. pi-modulator worker trial: passed (2026-12-28)
+
+The controlled trial of `@pathguided/pi-modulator` (worker-scoped) completed all three
+phases on a scratch hoi-toi clone with real OpenSpec tasks: **A silent** (0 injected bytes,
+11 proposals withheld), **B active chat** (3 tasks, 11 deliveries, zero guard conflicts,
+one correct dependency catch), **C build** (finish gates fired with one win; self-review
+suppressed; habit rules unexercised). Full evidence and scorecards:
+[`../herdr-multiplexer-v2/TRIAL-pi-modulator-worker.md`](../herdr-multiplexer-v2/TRIAL-pi-modulator-worker.md) §6.
+
+Interim safety: `disabled_rules: fresh-self-review` in `/root/.config/modulator/config.json`
+(worker-scoped in effect; enforces always-no-review for future spawns). Defaults stay
+`active`/`chat`. **Permanent role choice (chat vs build) and runbook §4 config await owner
+decision.** Trial tree `/tmp/modulator-trial` retains the completed, uncommitted work.
+
+---
+
+*Last updated: 2026-12-28 — pi-modulator worker trial passed all phases (§25); interim
+no-review config persisted; permanent role/config pending owner decision. Earlier same
+day: Pi 1.8.0 → 1.12.0 upgrade after breaking-change audit (§24).*
+
+*Earlier (2026-12-28) — Pi upgraded 1.8.0 → 1.12.0 after a breaking-change audit
 (§24): only 1.10.0 breaking items in range, none used; all four profiles, guard suite
 50/50, 429 fixture, and worker spawn verified; fixture port collision with Collie fixed
 (8787 → 8799). Modulator trial gate satisfied.*
