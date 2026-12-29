@@ -105,6 +105,14 @@ cmd_spawn() {
     name="w-${slug}"
   fi
 
+  # Permanent modulator config (trial runbook §4, guide §25): worker panes start in
+  # build/active. Env names are MODULATOR_* (no PI_ prefix); pi reads them from the
+  # pane shell, so export here before the agent starts. Self-review stays disabled via
+  # disabled_rules in ~/.config/modulator/config.json. Harmless for non-worker spawns
+  # (e.g. designer via PI_WORKER_AGENT_DIR): modulator loads only in ~/.pi-worker.
+  herdr pane send-text "$new_pane" "export MODULATOR_ROLE=build MODULATOR_MODE=active" >/dev/null
+  herdr pane send-keys "$new_pane" enter >/dev/null
+
   local pi_args=(--agent-dir "$WORKER_AGENT_DIR")
   if [[ -n "$model" ]]; then
     pi_args+=(--model "$model")

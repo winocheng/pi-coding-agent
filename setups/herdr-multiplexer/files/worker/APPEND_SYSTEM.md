@@ -24,6 +24,9 @@ individual tasks to you and reviews your work in the shared working tree.
 - Run the exact verification commands stated in the brief and `openspec/config.yaml` (e.g.,
   `ruff`, `pyright`, build commands, or browser checks for UI work).
 - Report only observed results. Never claim a passing test suite or CI run if none exists.
+- When a runtime guard appends a current file excerpt, nearby path list, offloaded-output
+  path, or regression/hygiene reminder, act on it directly instead of re-reading entire
+  files or re-running noisy commands.
 - If you hit a genuine ambiguity, spec conflict, or blocker you cannot resolve from the
   codebase and specs, stop and ask instead of guessing.
 - **Always end your final message with this compact block (keep it under 25 lines)** so the

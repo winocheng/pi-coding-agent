@@ -1215,8 +1215,10 @@ Interim safety: `disabled_rules: fresh-self-review` in `/root/.config/modulator/
 (worker-scoped in effect; enforces always-no-review for future spawns). Defaults stay
 `active`/`chat`. Code-level compatibility review of `build` mode vs our guards, hooks,
 watches, and Collie: [`../herdr-multiplexer-v2/REVIEW-modulator-build-compat.md`](../herdr-multiplexer-v2/REVIEW-modulator-build-compat.md)
-— APPROVE, no blockers. **Permanent role choice (chat vs build) and runbook §4 config await
-owner decision.** Trial tree `/tmp/modulator-trial` retains the completed, uncommitted work.
+— APPROVE, no blockers. **Permanent config applied 2026-12-28 (owner chose `build`):**
+`herdr-worker spawn` exports `MODULATOR_ROLE=build MODULATOR_MODE=active` into the worker
+pane; no-review stays enforced via `disabled_rules`; worker prompt gained the guard-nudge
+bullet (runbook §4). Trial tree `/tmp/modulator-trial` retains the completed, uncommitted work.
 
 ---
 

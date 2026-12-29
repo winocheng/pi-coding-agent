@@ -1,9 +1,8 @@
 # Trial & Configuration Runbook: `@pathguided/pi-modulator` on `~/.pi-worker`
 
-**Status:** Pending controlled trial on target server. **Blocked on Pi ≥ 1.9** — the target
-runs 1.8.0 (1.11.0 available as of 2026-12-23); the upgrade is a separate decision requiring
-a compatibility pass over our extensions, pi-until, and transparent-compact. Node
-prerequisite met (v26.14.0 ≥ 22.19.0). Verified 2026-12-24: not installed in any profile.
+**Status:** Trial completed 2026-12-28 — all phases pass (§6); permanent `build` config
+applied (§4). Prerequisites met (pi 1.12.0, node v26.14.0). Compatibility review:
+[`REVIEW-modulator-build-compat.md`](./REVIEW-modulator-build-compat.md) — APPROVE.
 
 **Why worker-only:** `~/.pi-worker` runs `deepseek-v4.1-flash-1214` (the exact workhorse model
 family `pi-modulator` was built and tuned for). General `pi` (`~/.pi/agent`) and `pi-orch`
@@ -60,9 +59,9 @@ Always keep **`PI_MODULATOR_NO_REVIEW=1`** during testing and production: `pi-or
 
 Observe which rules would fire on `deepseek-v4.1-flash-1214` with zero prompt/tool injection:
 
-1. Temporarily export in the shell or `herdr-worker` spawn command:
-   ```bash
-   PI_MODULATOR_MODE=silent PI_MODULATOR_NO_REVIEW=1
+1. Put the session in silent mode (review is already off via `disabled_rules`, §4):
+   ```text
+   /modulator silent
    ```
 2. Run 1–2 normal OpenSpec tasks through `pi-orch` → `~/.pi-worker`.
 3. Inspect what matched and how often rules fired:
@@ -75,8 +74,9 @@ Observe which rules would fire on `deepseek-v4.1-flash-1214` with zero prompt/to
 ### Phase B — Active `chat` mode (safe default)
 
 1. Switch to active `chat` mode:
-   ```bash
-   PI_MODULATOR_MODE=active PI_MODULATOR_ROLE=chat PI_MODULATOR_NO_REVIEW=1
+   ```text
+   /modulator active
+   /modulator chat
    ```
 2. Run 2–3 real tasks and check:
    - [ ] Tier A recovery & compaction rules work smoothly (`edit-mismatch`, `missing-path`,
@@ -91,11 +91,11 @@ Observe which rules would fire on `deepseek-v4.1-flash-1214` with zero prompt/to
 Only if Phase B looks clean, test whether `build` role adds value without fighting your
 `WORKER RESULT` turn-end contract:
 
-1. Run 1–2 tasks with:
-   ```bash
-   PI_MODULATOR_MODE=active PI_MODULATOR_ROLE=build PI_MODULATOR_NO_REVIEW=1
+1. Run 1–2 tasks after:
+   ```text
+   /modulator build
    ```
-   *(Do **not** pass `--modulator-spec`; OpenSpec remains the spec source of truth.)*
+   *(Do **not** attach a spec; OpenSpec remains the spec source of truth.)*
 2. Check:
    - [ ] Workhorse habit rules fire usefully (`use-edit-tools`, `batch-calls`,
          `green-checkpoint`, `diff-hygiene`, `inspect-diff`).
@@ -105,22 +105,26 @@ Only if Phase B looks clean, test whether `build` role adds value without fighti
 
 ---
 
-## 4. Permanent Configuration (If Trial Passes)
+## 4. Permanent Configuration (applied 2026-12-28: build)
 
-### 4.1 Update `herdr-worker` spawn environment
+### 4.1 `herdr-worker` spawn environment — applied
 
-In `setups/herdr-multiplexer/files/bin/herdr-worker`, pass the chosen environment variables
-when launching `~/.pi-worker`:
+`herdr-worker spawn` now exports `MODULATOR_ROLE=build MODULATOR_MODE=active` into the new
+pane before `herdr agent start` (pi reads env from the pane shell; `herdr agent start` has
+no env passthrough). Corrections to the original plan:
 
-- Always set `PI_MODULATOR_NO_REVIEW=1`.
-- Set `PI_MODULATOR_ROLE=chat` (or `build` if Phase C passed cleanly).
-- Optional stack auto-detection (no prompt tokens needed): if `package.json` exists in `cwd`,
-  also pass `PI_MODULATOR_STACK=typescript-node`.
+- The env names are `MODULATOR_ROLE` / `MODULATOR_MODE` — **no `PI_` prefix**
+  (`extensions/modulator.ts:1859-1861`).
+- There is **no `MODULATOR_NO_REVIEW` env var**; always-no-review is enforced by
+  `disabled_rules: fresh-self-review` in `/root/.config/modulator/config.json` (persisted
+  2026-12-28; worker-scoped in effect because only `~/.pi-worker` loads modulator).
+- The optional `PI_MODULATOR_STACK` env var does not exist; stack packs auto-detect
+  (proven in trial: uv, pnpm, typescript-node, ruff, pytest). Skipped deliberately.
 
-### 4.2 Minimal worker prompt tweak (1 bullet)
+### 4.2 Minimal worker prompt tweak (1 bullet) — applied
 
-In `setups/herdr-multiplexer/files/worker/APPEND_SYSTEM.md`, under
-`## Working and reporting back`, add:
+Added to `setups/herdr-multiplexer/files/worker/APPEND_SYSTEM.md` under
+`## Working and reporting back`:
 
 ```markdown
 - When a runtime guard appends a current file excerpt, nearby path list, offloaded-output
